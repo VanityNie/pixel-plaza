@@ -481,12 +481,62 @@ window.Plaza = (() => {
     )]
   };
 
-  // 30 × 35，双脚中点为锚。步幅只改变双腿与手臂，身体整体抬起一格。
-  function drawPerson(ctx, x, y, scale, a, step = 0, left = false, blink = false) {
+  // 以左肩为基准绘制手臂，另一侧镜像。持物、平举和上举时道具跟随握拳位置。
+  const arms = {
+    hold: [0,21,pixels(
+      '.XX', 'XffXX.XXXX', 'XfffXCLLsD', 'XeffCssssD', '.XXXCCssDX', '....XXXXX'
+    )],
+    wave1: [-2,14,pixels(
+      '...X', '.XXfXX', 'XffffX', 'XfffX', 'XffffX', '.XfeX', '.XCCXX',
+      '.XLLLsXX', '..XLLsssXXXX', '...XsssssssD', '....XDDssssD', '.....XXXXXX'
+    )],
+    wave2: [-4,16,pixels(
+      '..X', 'XXfXX', 'XffffXX', '.XffffX', '..XeefX', '...XCCXX',
+      '...XLsLLXXXXXX','....XssssssssD','.....XDDDssssD','......XXXXXXX'
+    )],
+    talk1: [0,20,pixels(
+      '..X', 'XXfX', 'XfffXXXXXX', '.XefCLLssD', '..XCCssssD', '...XDDssDX', '....XXXXX'
+    )],
+    talk2: [2,22,pixels(
+      '...XXXXX', 'XXXLsssD', 'XffCLssD', 'XffCCsDX', '.XeXDDX', '..XXXX'
+    )],
+    stretch1: [-2,20,pixels(
+      '.XX', 'XffXXXX', 'XfffCLLXXXXX', '.XfeCssLLssD', '..XXDDsssssD', '....XXXXXXX'
+    )],
+    stretch2: [0,15,pixels(
+      '.XX', 'XffXX', 'XfffX', '.XfeX', '..XCCX', '..XLLsX',
+      '...XLssX', '....XsssXX', '.....XsssD', '......XDsD', '.......XX'
+    )]
+  };
+  const openMouth = pixels('mrrm','.mm.');
+  const happyEyes = pixels('.X.......X.', 'X.X.....X.X');
+  const heldItems = {
+    glass: [-3,8,pixels(
+      '...w','..waw..w','...w','XXXXXXX','XwwwwAX','Xw...AX','XwyyyaX',
+      'XwayyyX','.XwygX','.XyygX','..XAX','...A','...w','..WWW','..XXX'
+    )],
+    flowers: [-5,11,pixels(
+      '...uu...XX', '..uvtu.XwwX', '.XXutXXwywwX', 'XrrXwWWXwwX',
+      'XwarXwwXWutX', '.XrXwywwXvu', 'uuvtXwwXtu', '.uvtuWWtu',
+      '..XuWwwX', '...XuWX', '...rRRr', '...Rr.R', '...R..R'
+    )],
+    balloon: [-11,0,pixels(
+      '..XXX...XXX', '.XwrrXwXrrrX', 'XwrrrrXrrrrRX', 'XwrrrrrrrrrRX',
+      'XrrrrrrrrrrRX', '.XrrrrrrrrRX', '..XrrrrrrRX', '...XrrrrRX', '....XrrRX',
+      '.....XRX', '......X', '.....rRr', '......i', '......i', '.......i',
+      '........i', '.........i', '..........i', '..........i', '...........i',
+      '...........i','............i','............i'
+    )]
+  };
+
+  // 默认形象仍适配手机的 30 × 36 网格。大屏为动作和道具预留 54 × 54，脚底中点不变。
+  function drawPerson(ctx, x, y, scale, a, step = 0, left = false, blink = false, pose = 'normal', prop = 'none') {
     const {hair:h, shirt:s, pants:p, hairstyle = 'short', outfit = 'pants'} = a;
+    const D = shade(s,-.22);
     const paint = beginSprite(ctx, x, y, scale, 30, left, {
       ...palette, h, H:shade(h,.32), d:shade(h,-.29),
-      s, L:shade(s,.39), D:shade(s,-.22), p, P:shade(p,.23), q:shade(p,-.26)
+      s, L:shade(s,.39), D, p, P:shade(p,.23), q:shade(p,-.26),
+      C:outfit === 'suit' || outfit === 'dress' ? palette.w : D
     });
     paint(leg, 9, step < 0 ? 26 : 28);
     paint(leg, 15, step > 0 ? 26 : 28);
@@ -496,293 +546,43 @@ window.Plaza = (() => {
     if (hairstyle === 'bun') paint(bun, 9, 1);
 
     const arm = outfit === 'suit' ? cuff : outfit === 'dress' ? puff : sleeve;
-    paint(arm, 6, 23 - step);
-    ctx.save();
-    ctx.translate(30,0);
-    ctx.scale(-1,1);
-    paint(arm, 6, 23 + step);
-    ctx.restore();
+    const stretch = pose === 'stretch1' || pose === 'stretch2';
+    const item = heldItems[prop], rightArm = arms[pose];
+    const leftArm = stretch ? rightArm : item && arms.hold;
+    if (!leftArm) paint(arm, 6, 23 - step);
+    if (!rightArm) {
+      ctx.save();
+      ctx.translate(30,0);
+      ctx.scale(-1,1);
+      paint(arm, 6, 23 + step);
+      ctx.restore();
+    }
     paint(tops[outfit] || tops.pants, outfit === 'dress' ? 7 : 9, 21);
 
     paint(hairTop, 5, 6);
     paint(face, 5, 13);
     paint(fringe[hairstyle] || fringe.short, 5, 11);
-    if (blink) paint(blinkEyes, 9, 17);
-    else paint(eyes, 10, 16);
+    if (pose === 'stretch2' || pose === 'wave2') paint(happyEyes, 10, 16);
+    else if (blink) paint(blinkEyes, 9, 17);
+    else paint(eyes, rightArm && !stretch ? 11 : 10, 16);
+    if (pose === 'talk1' || pose === 'wave2') paint(openMouth, 13, 19);
     const ornament = ornaments[a.accessory];
     if (ornament) paint(ornament[2], ornament[0], ornament[1]);
-    ctx.restore();
-  }
-  // 新人的脸微微转向彼此，婚纱右侧多留出一段拖尾。
-  const weddingFace = pixels(
-    '.XdddeeeeeeeeeeeeeeeddX.',
-    '.XdddeeffffffffffffedhX.',
-    '.XhddfffffffffffffffdhX.',
-    '.XhdfffffffffffffffffdX.',
-    '.XeefffffffffffffffffeX.',
-    '.XeefffffffffffffffffeX.',
-    '..XefbbffffffffffffbbeX.',
-    '...XfbbbfffmffmfffbbbeX.',
-    '....XeffffffmmffffffeX..',
-    '.....XXeffffffffffeXX...',
-    '.......XXXXXXXXXXXX.....'
-  );
-  const weddingEyes = pixels(
-    'XX.......XX',
-    'wX.......wX',
-    'ii.......ii'
-  );
-  const weddingBlink = pixels('.XX.......XX.','X..X.....X..X');
-  const lashes = pixels('X...........X');
-  const groomHair = pixels(
-    '............XXXXXX......',
-    '......XXXXXXhhhhhhXX....',
-    '....XXhhhHHHHHHhhhhhX...',
-    '...XhhHHHhhhhhhhhhhhhX..',
-    '..XhhHHhhhhhhhdhhhhhhhX.',
-    '.XhhhhhhhhhhhhdhhHHhhhX.',
-    '.XhhHHhhhhhhhdddhhhhhhX.',
-    'XhhHhhhhhhhhddeedhhhhhdX',
-    'Xhhhhhhhhhhdd.ffeeddhhdX',
-    'Xhhhhdhhhddde.....eddhdX',
-    '.Xhhdhhdddee.......eedX.',
-    '.Xhhddd..............dX.',
-    '.Xhhd................dX.',
-    '..Xdd...................'
-  );
-  const groomLegs = pixels(
-    '.XKkkkXXKkkkX..',
-    '.XKkkkXXKkkkX..',
-    '.XKkkkXXKkkkX..',
-    '.XkkkkXXkkkkX..',
-    'XXkkkkXXkkkkXX.',
-    'XjjkkkXXkjjkkkX',
-    'XXXXXXX.XXXXXXX'
-  );
-  const tuxedo = pixels(
-    '.....XXXXXXXXXXX......',
-    '...XXKKWfffffWKKXX....',
-    '..XlKlKwwwwwwwKlKKX...',
-    '.XlKKKlRRwwRRllKKKKX..',
-    '.XKKKklRrrrRRllkKKKKX.',
-    'XlKKXkKRRwwRRlKkXKKKlX',
-    'XKKkXkKklwwwlkKkXXkkkX',
-    'XKKkXkKKklwlkKKkX.XXX.',
-    'XKKkXkKKKkgkKKKkX.....',
-    'XkKkXkkllkkkllkkX.....',
-    'XwwWXkKKKkgkKKKkX.....',
-    'XffeXkkkkkXkkkkkX.....',
-    '.XXX.XXXXX.XXXXX......'
-  );
-  const pin = pixels(
-    '.ww..',
-    'wwwwu',
-    'wywVt',
-    'uWVt.',
-    '.ug..'
-  );
-
-  const bridalBun = pixels(
-    '....XXXXXXX...',
-    '..XXhhHHhhhX..',
-    '.XhhHHhhhhhXX.',
-    '.XhHhhhhddhhhX',
-    'XhhhhhdhhHHhhX',
-    'XhhhddhhhhhhhX',
-    '.XddhhhhhhddX.',
-    '..XXXXXXXXXX..'
-  );
-  const bridalHair = pixels(
-    '.......XXXXXXXXXX.......',
-    '.....XXhhhhhhhhhhXX.....',
-    '...XXhhhHHHhhhhhhhhXX...',
-    '..XhhhHHhhhhhhhhHHhhhX..',
-    '.XhhHHhhhhhhhhhhhhHhhhX.',
-    '.XhhhhhhhhhhhhhhhhhhhdX.',
-    'XhhhhhhhhhhhddhhhhhhhhdX',
-    'XhhhHhhhhhhdeddhhhhhHhdX',
-    'Xhhhhhhhdd.....edhhhhhdX',
-    '.Xhhhhhde.......edhhhhdX',
-    '.Xhhdde..........edhhhdX',
-    '.Xhhd..............dhhdX',
-    '..Xhd...............dhdX',
-    '..Xdh...............dhX.',
-    '...Xd...............dhX.',
-    '..Xhd...............XhX.',
-    '..XOa...............awX.',
-    '...Ow...............Ow..'
-  );
-
-  const garland = pixels(
-    '...........uuuttuu...........',
-    '.......uttVtVVtVVttut........',
-    '.....uutVVtuuuuuutVVtuu......',
-    '....uVVtuu........uuVVVuu....',
-    '..uuVtuu............uutVtu...',
-    '.uVttu...............uutVtu..',
-    '.utuu..................uttuu.',
-    'uVu......................uVu.',
-    'ut........................tu.'
-  );
-  const daisy = pixels(
-    '..Cw..',
-    'CwwwC.',
-    'wwayww',
-    '.wygwC',
-    'CwwwC.',
-    '.CWw..'
-  );
-  const buttercup = pixels(
-    '.Oya.',
-    'Oawya',
-    'aygyy',
-    '.yyyO',
-    '.Oa..'
-  );
-
-  const veil = pixels(
-    '...BB..........',
-    '...wVB.........',
-    '....wVB........',
-    '....BVVw.......',
-    '.....wVVB......',
-    '.....BVVw......',
-    '.....BVwVB.....',
-    '......wVVw.....',
-    '......BVVVB....',
-    '.......wVVw....',
-    '.......BVVVB...',
-    '.......BwVVw...',
-    '........VVVVB..',
-    '.......VVwVVw..',
-    '.......VVVVVw..',
-    '......VVVVVVVB.',
-    '......VVVVwVVw.',
-    '.....VVVwVVVVw.',
-    '.....VVVVVVVVVB',
-    '....VVVVVVVVVVw',
-    '....VVVVVVVwVVw',
-    '...VVVVVVVVVVVw',
-    '..VVVVVVVVVVVB.',
-    '.VVVVVVVVVVVw..',
-    'VVVVVVVVVVBB...'
-  );
-
-  const bodice = pixels(
-    '.....OOOOffffOOOO.....',
-    '...OOwwCffffffCwwOO...',
-    '..OwwwNNCffffCNNwwwO..',
-    '.ONwwwwwwCeeCwwwwwwNO.',
-    '.OwwwwNNwwCCwwNNwwwwO.',
-    'OeOCNNCwwwwwwwwCNNCOfO',
-    'OfXOOCNwwwwwwwwNCOOefO',
-    'XX...OCCNNwwNNCCO..XX.',
-    '.....OCwCaWWaCwCO.....'
-  );
-  const handclasp = pixels(
-    'kX.....OffX',
-    'wwX...OffX.',
-    'wwXeeXffX..',
-    'XXfffffX...',
-    '..XfeeX....',
-    '...XXX.....'
-  );
-  const skirt = pixels(
-    '..........OCNNNNNNNNNNNCO.............',
-    '.......OOwwwwwCNwwwwNNwwwwOO..........',
-    '......OwwwwwNCNwwwwwwCNwwwwwOO........',
-    '....OOwwwwwCNNwwwwwwwwCNwwwwwwO.......',
-    '...OwwwwwNCNwwwwNwwNwwwNCNwwwwwOO.....',
-    '..OwwwwCNNwwwNCNwwwwCwwwwNCNwwwwwOO...',
-    'OwwwNCNwwwNNCCwwwwwwNCNwwwwNCCNwwwwOO.',
-    'OOCCwwwwNCCNwwwNNNNwwwwCCNNwwwwCCwwwNO',
-    '.OOOCCCCOOOCCCCOOOOCCCCOOCCCCCCOOOOOO.'
-  );
-  const sash = pixels(
-    'WWggWWWggWW',
-    'aWWWayaWWWa',
-    '...WW.WW...',
-    '..WW...Ww..'
-  );
-  const bouquet = pixels(
-    '..uu.......u..',
-    '.uVtuu...uuVu.',
-    '.utVtu..utVtu.',
-    '..utttuutVtu..',
-    '.uVttuuttttuu.',
-    'uttVttttuuutVu',
-    'uVttuuuuttuVtu',
-    '.uutVtutVttuu.',
-    '..tttuuVtuu...',
-    '...OuVtOO.....',
-    '...OfffeO.....',
-    '...OffeO......',
-    '..OwtuwwO.....',
-    '.OwOtuwCO.....'
-  );
-
-  const groomInks = {
-    ...palette, h:'#44333a', H:'#86605a', d:'#302837', K:'#38405c', l:'#657092',
-    C:'#dcc5a0', V:'#b5d85d'
-  };
-  const brideInks = {
-    ...palette, h:'#855042', H:'#ca835f', d:'#5e3840', X:'#49323b',
-    O:'#8d685e', C:'#c3adad', N:'#ebdad0', V:'#b5d85d'
-  };
-  const veilInks = {...brideInks, V:'rgba(255,255,248,0.53)', B:'#f4e6cb'};
-
-  function drawCouple(ctx, x, y, scale, time = 0) {
-    const groom = beginSprite(ctx, x, y, scale, 60, false, groomInks);
-    const up = Math.sin(time * 2) > .45 ? 1 : 0;
-    groom(groomLegs, 7, 28);
-    groom(tuxedo, 3, 19);
-    groom(weddingFace, 2, 11 - up);
-    groom(groomHair, 2, 3 - up);
-    if ((time + 1.8) % 4 < .14) groom(weddingBlink, 9, 15 - up);
-    else groom(weddingEyes, 10, 15 - up);
-    groom(pin, 17, 22 - up);
-    ctx.restore();
-
-    const veilPaint = beginSprite(ctx, x, y, scale, 60, false, veilInks);
-    veilPaint(veil, 44, 7);
-    ctx.restore();
-
-    const bride = beginSprite(ctx, x, y, scale, 60, false, brideInks);
-    const rise = Math.sin(time * 2.2 - .7) > .45 ? 1 : 0;
-    bride(bodice, 28, 19);
-    bride(skirt, 22, 26);
-    bride(sash, 33, 26);
-    bride(handclasp, 21, 24);
-    ctx.save();
-    ctx.translate(78, -rise);
-    ctx.scale(-1, 1);
-    bride(weddingFace, 27, 11);
-    bride(bridalBun, 31, 1);
-    bride(bridalHair, 27, 5);
-    if ((time + .5) % 3.9 < .14) bride(weddingBlink, 34, 15);
-    else {
-      bride(weddingEyes, 35, 15);
-      bride(lashes, 34, 14);
+    if (leftArm) paint(leftArm[2], leftArm[0], leftArm[1]);
+    if (item) {
+      const dx = pose === 'stretch1' ? -2 : 0;
+      const dy = pose === 'stretch2' ? -6 : pose === 'stretch1' ? -1 : 0;
+      paint(item[2], Math.max(-12, item[0] + dx), item[1] + dy);
     }
-    bride(garland, 25, 4);
-    bride(daisy, 26, 9);
-    bride(buttercup, 30, 6);
-    bride(daisy, 34, 4);
-    bride(buttercup, 39, 4);
-    bride(daisy, 43, 5);
-    bride(daisy, 47, 8);
-    ctx.restore();
-
-    bride(bouquet, 42, 19 - rise);
-    bride(daisy, 46, 19 - rise);
-    bride(buttercup, 43, 21 - rise);
-    bride(buttercup, 50, 21 - rise);
-    bride(daisy, 46, 22 - rise);
+    if (rightArm) {
+      ctx.translate(30,0);
+      ctx.scale(-1,1);
+      paint(rightArm[2], rightArm[0], rightArm[1]);
+    }
     ctx.restore();
   }
-
   return {
     config, id, chars, clean, nameKey, validate, connect, sendJoin,
-    colors, hairstyles, outfits, accessories, sides, randomLook, shade, drawPerson, drawCouple
+    colors, hairstyles, outfits, accessories, sides, randomLook, shade, drawPerson
   };
 })();

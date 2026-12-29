@@ -102,6 +102,25 @@ footer{margin-top:14px}
   body:before,body:after{display:none}
   #panel,.zoom #panel,#panel[hidden]{display:block!important;top:52%;left:50%;transform:translate(-50%,-50%);width:75vw;font-size:5vw}
   #panel:after{content:"微信扫一扫 · 留下你的祝福";font-size:.8em}*{print-color-adjust:exact}}
+#welcome{position:fixed;top:var(--gap);left:50%;transform:translateX(-50%);pointer-events:none;
+  max-width:min(52vw,calc(100vw - 82vmin));width:max-content;text-align:center;
+  padding:.55em 1.35em .67em;font-size:clamp(16px,2.85vmin,57px);line-height:1.36;
+  background:linear-gradient(#fffef1,#fff4ce);animation:arrive .37s ease-out both;overflow-wrap:anywhere}
+#welcome:before,#welcome:after{content:"";position:absolute;top:calc(50% - .3em);width:.58em;height:.65em;
+  background:#f4b832;clip-path:polygon(38% 0,62% 0,62% 32%,100% 32%,100% 65%,62% 65%,62% 100%,38% 100%,38% 65%,0 65%,0 32%,38% 32%)}
+#welcome:before{left:.39em}#welcome:after{right:.39em}
+#welcomeTitle{font-weight:900;letter-spacing:.02em;line-break:strict;text-wrap:balance}
+#welcomeTitle b{color:#995022}#welcomeTitle b span{display:inline-block}
+#welcomeLine{display:flex;gap:.35em;justify-content:center;align-items:center;font-size:.80em;color:#75512e;margin-top:.16em}
+#welcomeLine svg{width:1.26em}
+#welcomeMsg{min-width:0;text-wrap:balance}
+@keyframes arrive{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translate(-50%,0)}}
+body.zoom #welcome,body:has(#warning:not([hidden])) #welcome{display:none}
+@media(max-aspect-ratio:13/10){#welcome{top:24vmin;max-width:58vw;left:34%;font-size:2.6vmin}}
+@media(max-aspect-ratio:1/1){#welcome{top:calc(var(--gap) + 38vw);left:31%;max-width:57vw;font-size:3.2vw}}
+@media(max-aspect-ratio:3/5){#welcome{top:calc(var(--gap) + 39vw);left:31%;font-size:3.1vw}}
+@media(max-height:510px) and (min-aspect-ratio:13/10){#welcome{left:54%;max-width:39vw;font-size:clamp(10px,3.15vh,15px)}}
+@media print{#welcome{display:none}}
 </style>
 </head>
 <body>
@@ -119,6 +138,17 @@ footer{margin-top:14px}
   </div>
   <a href="./join.html" id="direct" class="paper">手机直接签到 →</a>
 </header>
+<section id="welcome" class="paper" hidden role="status" aria-atomic="true">
+  <div id="welcomeTitle"></div>
+  <div id="welcomeLine" hidden>
+    <svg viewBox="0 0 18 14" aria-hidden="true">
+      <path fill="#835636" d="M0 1h18v13H0z"/><path fill="#ffe698" d="M1 2h16v11H1z"/>
+      <path fill="#be8640" d="M1 3h2v1h2v1h2v1h4V5h2V4h2V3h2v1h-2v1h-2v1h-2v1h-1v1H8V7H7V6H5V5H3V4H1z"/>
+      <path fill="#ee7460" d="M5 5h3v1h2V5h3v4h-1v1h-2v1H8v-1H6V9H5z"/>
+    </svg>
+    <span id="welcomeMsg"></span>
+  </div>
+</section>
 <div id="backdrop" hidden></div>
 <aside id="panel" class="paper">
   <a id="join" href="./join.html" target="_blank" rel="noopener" title="打开手机签到页">
@@ -156,16 +186,17 @@ footer{margin-top:14px}
 <dialog id="guest"><header><h2 id="guestName"></h2><button data-close>返回</button></header>
   <section><p id="guestMsg"></p><div class="row" id="actions"></div></section>
 </dialog>
-<script src="./config.js?v=lemon1"></script>
+<script src="./config.js?v=lemon2"></script>
 <script src="./qrcode.min.js"></script>
+<script src="./wildlife.js?v=1" async></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-if(!window.Plaza || !Plaza.drawCouple){
+if(!window.Plaza || !Plaza.drawPerson){
   $('warning').textContent='场景组件加载失败，请联网后刷新大屏。';
   $('warning').hidden=false;$('net').textContent='未连接';
 }
-const {config, nameKey, validate, sides, colors, chars, drawPerson, drawCouple} = Plaza;
+const {config, nameKey, validate, sides, colors, chars, drawPerson} = Plaza;
 const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 const rand = (min,max) => min+Math.random()*(max-min);
 const storageKey = 'wedding.v2:'+JSON.stringify([config.topic,config.eventId]);
@@ -193,12 +224,13 @@ function accept(raw,fromBackup=false){
   archive.push(row); byName.set(key,row); ids.add(row.id);
   return row;
 }
-function save(){
+function save(liveId){
+  if(!liveId)paintWelcome(elapsed(),true);
   $('count').textContent=archive.length;
   if($('manager').open) refreshManager();
   if(!writer || !intact) return;
   try{
-    localStorage.setItem(storageKey,JSON.stringify({records:archive,options}));
+    localStorage.setItem(storageKey,JSON.stringify({records:archive,options,liveId}));
   }catch(e){
     warn('签到仅保存在当前页面，请先到管理中备份 JSON，再刷新。');
   }
@@ -228,6 +260,53 @@ function displayMsg(row){
   if(!row.msg || row.muted || options.silent) return '';
   return blocked(row.msg) || (options.safe && !quickWishes.includes(row.msg.replace(/[!！]+$/,''))) ? '新婚快乐！' : row.msg;
 }
+
+// 同一时段的祝福在一块牌子上合并展示，不排队。始终复用上屏过滤规则。
+let batch=[], lastJoin=-100, batchStart=0, nextPaint=0, dirty=false;
+const elapsed=()=>performance.now()/1000;
+function dismissWelcome(){
+  batch=[];dirty=false;$('welcome').hidden=true;
+  $('welcomeTitle').replaceChildren();$('welcomeMsg').textContent='';
+}
+function welcome(row,now){
+  if(now-lastJoin>2.6 || now-batchStart>7 || !batch.length){
+    batchStart=now;batch=[];nextPaint=0;
+  }
+  lastJoin=now;batch.push(row);dirty=true;
+}
+function paintWelcome(now,force=false){
+  if(!batch.length)return;
+  if(now-lastJoin>=5.8 || options.pause){dismissWelcome();return}
+  if(!force && (!dirty || now<nextPaint))return;
+  dirty=false;nextPaint=now+.4;
+  batch=batch.filter(row=>!row.hidden && !row.waiting);
+  if(!batch.length){dismissWelcome();return}
+  const title=$('welcomeTitle'),highlight=document.createElement('b');
+  const names=batch.slice(-3).map(displayName);
+  const single=batch.length===1;
+  let line='';
+  if(single){
+    highlight.textContent='「'+names[0]+'」';
+    title.replaceChildren('欢迎',highlight,'来到我们的婚礼');
+    line=displayMsg(batch[0]);
+  }else{
+    const short=names.length===batch.length && chars(names.join('、')).length<=13;
+    if(short){
+      for(const [i,name] of names.entries()){
+        const word=document.createElement('span');
+        word.textContent=name+(i<names.length-1?'、':'');highlight.append(word);
+      }
+    }else highlight.textContent=batch.length+' 位亲友';
+    title.replaceChildren('欢迎 ',highlight,' 一起入场！');
+    if(!short){
+      const latest=names.slice(-2).join('、');
+      line=chars(latest).length<=15?latest+' 等亲友来啦':names.at(-1)+' 和朋友们来啦';
+    }
+  }
+  $('welcomeMsg').textContent=line;$('welcomeLine').hidden=!line;
+  $('welcomeLine').firstElementChild.style.display=single?'':'none';
+  $('welcome').hidden=false;
+}
 const examples=[
   ['阿乐','新婚快乐！',1,6,0,'short','overalls','lemon',.126,.668],
   ['小桔','今天草坪好美！',0,1,4,'twins','dress','flower',.297,.80],
@@ -242,7 +321,7 @@ function exampleRows(){
     appearance:{hair:colors.hair[h],shirt:colors.shirt[s],pants:colors.pants[p],hairstyle,outfit,accessory}
   }));
 }
-let time=0, rotateAt=0;
+let time=0, rotateAt=0, lastParty=-10;
 function inLawn(x,y){
   const nx=x>.5?1-x:x;
   if(nx<.043 || nx>.374 || y<.548 || y>.949) return false;
@@ -260,24 +339,57 @@ function target(right, from){
   }
   return from?{x:from.x,y:from.y}:{x:right ? .71 : .29,y:.73};
 }
+// 随场内角色保存短时动画；签到簿只存原资料，刷新或回场不会重新欢迎。
+const props=['none','flowers','none','glass','none','balloon','none','none'];
+function propFor(row,idx){
+  if(row.x)return ['balloon','flowers','none','glass','none','none'][idx];
+  let seed=0;
+  for(const c of row.id)seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;
+  return props[seed%props.length];
+}
+function arrive(a,place,right){
+  const now=elapsed(), outer=Math.min(place.x,1-place.x)<.227;
+  // 桌子和迎宾牌外侧从草坪边缘进，靠内侧从花道两边的草坪进。
+  const gate=outer ? .018 : rand(right ? .276 : .244,.362);
+  a.x=right?1-gate:gate;
+  a.y=outer?rand(.665,.684):.998;
+  a.left=place.x<a.x;
+  const distance=Math.hypot((place.x-a.x)*width,(place.y-a.y)*height);
+  const duration=clamp(.92+distance/112,1.12,2.12);
+  a.arrival={now,place,fromX:a.x,fromY:a.y,duration,hops:Math.round(duration*2.45),age:0,shown:0,hold:0};
+  a.state='enter';a.speakAt=time+rand(8,15);
+  welcome(a.row,now);
+}
 function actor(row,idx,live=false){
-  const right=idx%2===1;
+  // 同一侧连续安排两位宾客，最先到的两人也能见面。
+  const right=Math.floor(idx/2)%2===1;
   let place,score=-1;
   if(row.x) place={x:row.x,y:row.y};
-  else for(let i=0;i<12;i++){
+  else if(people.length===0 && idx===0) place={x:rand(.262,.305),y:rand(.70,.79)};
+  else if(people.length===1 && idx===1){
+    const first=people[0].arrival?.place || people[0];
+    place={x:clamp(first.x+.098,.24,.37),y:clamp(first.y-.068,.63,.80)};
+  }else for(let i=0;i<12;i++){
     const p=target(right);
     let distance=1;
-    for(const a of people) distance=Math.min(distance,Math.hypot((p.x-a.x)*1.65,p.y-a.y));
+    for(const a of people){
+      const end=a.arrival?.place || a;
+      distance=Math.min(distance,Math.hypot((p.x-end.x)*1.65,p.y-end.y));
+    }
+    if(live && (p.y>.91 || p.y<.59 || Math.min(p.x,1-p.x)<.105))distance*=.7;
     if(distance>score){score=distance;place=p}
   }
-  const a={...place,row,state:'idle',wait:rand(3,10),left:place.x>.5,phase:rand(0,8),
-    speakAt:time+rand(2,14),until:0,arrived:live?time:-10};
-  if(live && row.msg){a.until=time+5}
+  const a={...place,row,state:'idle',left:place.x>.5,phase:rand(0,8),pose:'normal',lift:0,
+    speakAt:time+rand(2,14),until:0,prop:propFor(row,idx),arrival:null,pair:null,
+    socialAt:time+rand(1.5,4.5)};
+  idle(a,rand(4,11));
+  if(live)arrive(a,place,right);
   if(row.x && (idx===0||idx===2)){a.until=time+5+idx;a.speakAt=time+rand(15,20)}
   people.push(a);
 }
 const eligible=()=>archive.filter(row=>!row.hidden && !row.waiting);
 function resetStage(){
+  pairs.clear();dismissWelcome();petals.length=0;
   people.length=0;
   preview=config.showVillagers && !options.noDemo && !archive.length;
   const list=preview? exampleRows() : eligible().slice(-maxPeople);
@@ -287,13 +399,16 @@ function resetStage(){
 function enter(raw){
   const row=accept(raw);
   if(!row) return false;
-  if(preview){people.length=0;preview=false}
+  showNew(row);
+  save(row.id);return true;
+}
+function showNew(row){
+  if(preview){people.length=0;preview=false;pairs.clear()}
   if(!row.waiting && !row.hidden){
     if(people.length>=maxPeople) people.shift();
     actor(row,archive.length-1,true);
-    if([1,10,30,50,100,150,200].includes(archive.length)) celebrate();
+    if([1,10,30,50,100,150,200].includes(archive.length) && time-lastParty>5){celebrate();lastParty=time}
   }
-  save();return true;
 }
 function rotate(){
   rotateAt=time+12;
@@ -310,15 +425,119 @@ function rotate(){
     actor(row,next+i);changed++;
   }
 }
-function advance(a,delta){
-  if(a.state==='idle'){
-    if((a.wait-=delta)<=0){
-      a.goal=target(a.x>.5,a);a.state='walk';a.left=a.goal.x<a.x;a.speed=rand(.018,.04);
-    }
+const pairs=new Set();
+let checkAt=0,nextPair=0;
+const guestSize=n=>n>90 ? .60 : n>50 ? .74 : n>25 ? .86 : 1;
+function idle(a,wait=rand(3,12)){
+  a.state='idle';a.pose='normal';a.wait=wait;a.lift=0;
+  a.stretchAt=wait>6 && Math.random()<.45 ? time+rand(4,wait-1) : Infinity;
+}
+function walk(a){
+  a.goal=target(a.x>.5,a);
+  a.state='walk';a.left=a.goal.x<a.x;a.speed=rand(.023,.048);
+}
+function joinPair(a,b){
+  if(a.x>b.x)[a,b]=[b,a];
+  const center=(a.x+b.x)*.5,y=(a.y+b.y)*.5;
+  const half=18*guestSize(people.length)/width;
+  const x1=center-half,x2=center+half;
+  if(!inLawn(x1,y)||!inLawn(x2,y))return false;
+  if(![a,b].every((p,i)=>inLawn((p.x+(i?x2:x1))*.5,(p.y+y)*.5)))return false;
+  const travel=Math.max(Math.hypot((a.x-x1)*width,(a.y-y)*height),Math.hypot((b.x-x2)*width,(b.y-y)*height));
+  const talk=Math.random()<.54;
+  const pair={a,b,talk,begin:time,meet:time+clamp(travel/21,.18,2.6)};
+  pair.end=pair.meet+(talk?5:1.85);
+  pairs.add(pair);
+  for(const p of [a,b]){
+    p.pair=pair;p.state='meet';p.speaking=false;p.fromX=p.x;p.fromY=p.y;
+    p.goal={x:p===a?x1:x2,y};p.left=p.goal.x<p.x;
+  }
+  return true;
+}
+function leavePair(pair){
+  pairs.delete(pair);
+  for(const p of [pair.a,pair.b]){
+    p.pair=null;p.socialAt=time+rand(10,20);
+    idle(p,rand(.35,2.1));
+  }
+}
+function approach(a){
+  const pair=a.pair;
+  const t=time-pair.meet;
+  if(t<0){
+    const f=(time-pair.begin)/(pair.meet-pair.begin);
+    a.x=a.fromX+(a.goal.x-a.fromX)*f;a.y=a.fromY+(a.goal.y-a.fromY)*f;
+    return;
+  }
+  a.x=a.goal.x;a.y=a.goal.y;a.left=a===pair.b;
+  if(time>=pair.end){leavePair(pair);return}
+  const turns=Math.floor(t/1.1)%2;
+  a.state=pair.talk?'chat':'wave';
+  if(!pair.talk || t<.72){
+    a.pose=Math.floor((t+(a.left ? .1 : 0))*5)%2?'wave1':'wave2';
   }else{
+    a.speaking=turns===(a.left?1:0);
+    a.pose=a.speaking && Math.floor(t*6)%2?'talk1':'talk2';
+    a.lift=a.speaking?0:Math.max(0,Math.round(Math.sin(t*7)));
+  }
+}
+// 低频查找邻居，限制同时进行的互动。双方共享计时，避免出现单方面停留。
+function socialize(){
+  for(const pair of pairs)if(!people.includes(pair.a)||!people.includes(pair.b))leavePair(pair);
+  if(time<checkAt)return;
+  checkAt=time+.32;
+  const available=a=>!a.arrival && (a.state==='idle'||a.state==='walk');
+  if(time<nextPair || pairs.size>=Math.min(4,Math.ceil(people.length/7)))return;
+  const nearby=people.filter(a=>available(a) && time>=a.socialAt);
+  if(nearby.length<2)return;
+  const start=Math.floor(Math.random()*nearby.length);
+  for(let i=0;i<nearby.length;i++){
+    const a=nearby[(start+i)%nearby.length];
+    let other,score=people.length>18?48:92;
+    for(const b of nearby){
+      if(b===a || (a.x<.5)!==(b.x<.5))continue;
+      const dx=Math.abs(a.x-b.x)*width,dy=Math.abs(a.y-b.y)*height;
+      const d=Math.hypot(dx,dy*1.6)+Math.max(0,24-dx);
+      if(dx>4 && d<score){other=b;score=d}
+    }
+    if(other && joinPair(a,other)){nextPair=time+rand(1.4,3.1);return}
+  }
+}
+function entrance(a,now){
+  const scene=a.arrival;
+  const age=scene.age=Math.max(0,now-scene.now);
+  const u=Math.min(1,age/scene.duration),t=1-(1-u)*(1-u);
+  a.x=scene.fromX+(scene.place.x-scene.fromX)*t;
+  a.y=scene.fromY+(scene.place.y-scene.fromY)*t;
+  if(age>=6){
+    a.arrival=null;
+    idle(a,rand(.45,2.2));
+    return;
+  }
+  if(u<1){
+    const p=(u*scene.hops)%1;
+    a.lift=Math.round(4*p*(1-p)*(8-4*u));
+  }else{
+    a.lift=0;a.left=a.x>.5;
+    a.state='greet';
+    a.pose=age-scene.duration<1.7?(Math.floor(age*5)%2?'wave1':'wave2'):'normal';
+  }
+}
+function advance(a,delta,now){
+  if(a.arrival){entrance(a,now);return}
+  if(a.pair){approach(a);return}
+  if(a.state==='stretch'){
+    const age=time-a.since;
+    a.pose=age<.34 || age>1.43?'stretch1':'stretch2';
+    a.lift=Math.round(1.5*Math.sin(Math.PI*age/1.8));
+    if(age>=1.8)idle(a,rand(.6,2));
+  }else if(a.state==='idle'){
+    if(time>=a.stretchAt){a.state='stretch';a.since=time}
+    else if((a.wait-=delta)<=0)walk(a);
+  }else if(a.state==='walk'){
     const dx=a.goal.x-a.x,dy=a.goal.y-a.y,d=Math.hypot(dx*width/height,dy);
     const step=a.speed*delta;
-    if(d<=step){a.x=a.goal.x;a.y=a.goal.y;a.state='idle';a.wait=rand(3,12)}
+    if(d<=step){a.x=a.goal.x;a.y=a.goal.y;idle(a)}
     else{a.x+=dx*step/d;a.y+=dy*step/d}
   }
   if(a.until<time && a.speakAt<time && !a.row.muted && a.row.msg){
@@ -405,27 +624,63 @@ function atmosphere(delta){
   }
 }
 const heartArt=[' kk kk ','krwkruk','krrrrrk',' krrrk ','  krk  ','   k   '];
-function hearts(x,y){
-  for(let i=0;i<3;i++){
-    const q=(time*.44+i*.37)%1;
-    const sx=Math.round(x+Math.sin(q*3+i*4)*17+(i-1)*7);
-    ctx.globalAlpha=Math.min(1,6*q,5*(1-q));
-    sprite(ctx,heartArt,sx-3,Math.round(y-32*q),1,{k:'#883f32',r:'#ff7866',u:'#e24842',w:'#fff5cf'});
-    ctx.globalAlpha=1;
-  }
+const heartInk={k:'#9b4037',r:'#ff7469',u:'#ea5544',w:'#fffbd4'};
+function glint(x,y,color){
+  block(x-2,y,5,1,color);block(x,y-2,1,5,color);block(x,y,1,1,'#ffffff');
 }
-
+const rings=new Map();
+function ring(rx,ry){
+  const key=rx*10+ry;
+  if(rings.has(key))return rings.get(key);
+  const c=document.createElement('canvas');
+  c.width=rx*2+3;c.height=ry*2+1;
+  const g=c.getContext('2d');
+  g.translate(rx+1,ry);
+  for(let i=-ry;i<=ry;i++){
+    const half=Math.round(rx*Math.sqrt(1-i*i/(ry*ry)));
+    const end=Math.round(rx*Math.sqrt(1-Math.pow(Math.max(0,Math.abs(i)-1)/ry,2)));
+    const edge=end-half+1;
+    g.fillStyle='#ffd43d65';g.fillRect(-end-1,i,2*end+3,1);
+    for(const j of [-end,half]){
+      g.fillStyle='#f39c23';g.fillRect(j-1,i,edge+2,1);
+      g.fillStyle='#fff585';g.fillRect(j,i,edge,1);
+    }
+  }
+  rings.set(key,c);return c;
+}
+function halo(a,x,y,size,crowded){
+  const t=a.arrival.age;
+  const shine=.5+.5*Math.cos(t*5);
+  const rx=Math.round((17+shine*2)*size),ry=Math.max(3,Math.round(5*size));
+  ctx.globalAlpha=Math.min(1,(6-t)*2.5)*(crowded ? .76 : 1);
+  ctx.drawImage(ring(rx,ry),x-rx-1,y-ry);
+  const phi=t*3+a.phase;
+  glint(x+Math.cos(phi)*rx,y+Math.sin(phi)*ry,'#fffde3');
+  const count=crowded ? 3 : 10;
+  for(let i=0;i<count;i++){
+    const k=i*2.39+a.phase,r=(t*.55+i/count)%1;
+    const sign=i%2===0?-1:1;
+    const px=x+sign*(14+Math.sin(t*3+k)*4+r*10)*size,py=y-(4+40*r)*size;
+    if(i===0 || (i===5 && !crowded)){
+      sprite(ctx,heartArt,Math.round(px-3),Math.round(py-3),1,heartInk);
+    }else if(i%3===0){
+      glint(px,py,'#fff793');
+    }else{
+      block(px,py,2,2,i%2?'#ff9393':'#fff4cc');
+      block(px+Math.sign(Math.sin(t*6+k)),py-1,2,1,'#fffdec');
+    }
+  }
+  ctx.globalAlpha=1;
+}
 // 在整数像素网格上画好角色，再整帧按最近邻缩放，避免脸和衣服出现半透明拼缝。
-const coupleCanvas=document.createElement('canvas');
-coupleCanvas.width=60;coupleCanvas.height=35;
-const coupleCtx=coupleCanvas.getContext('2d');
 function guestFrame(a,step,blink){
-  const key=step+':'+blink+':'+a.left;
+  const key=[step,blink,a.left,a.pose,a.prop].join(':');
   if(!a.frames)a.frames=new Map();
   if(!a.frames.has(key)){
     const c=document.createElement('canvas');
-    c.width=30;c.height=36;
-    drawPerson(c.getContext('2d'),15,36,1,a.row.appearance,step,a.left,blink);
+    c.width=54;c.height=54;
+    drawPerson(c.getContext('2d'),27,54,1,a.row.appearance,step,a.left,blink,a.pose,a.prop);
+    if(a.frames.size>=18)a.frames.delete(a.frames.keys().next().value);
     a.frames.set(key,c);
   }
   return a.frames.get(key);
@@ -471,61 +726,83 @@ function bubble(x,bottom,message,s,wedding=false){
   text.fillStyle=ink;
   lines.forEach((str,i)=>text.fillText(str,left+size/2,y+(padding+line)/2+i*line+1,size-padding*2));
 }
-function renderGuests(){
-  const n=people.length;
-  const size=n>90 ? .60 : n>50 ? .74 : n>25 ? .86 : 1;
+function renderGuests(delta,cat){
+  const n=people.length, size=guestSize(n);
   const sz=Math.round(clamp(unit*(n>50?5.25:6.4),11,48));
   const order=people.slice().sort((a,b)=>a.y-b.y);
+  const incoming=people.reduce((n,a)=>n+Number(!!a.arrival),0);
   hitAreas.length=0;occupied.length=0;
   for(const a of order){
     const offset=(a.x<.5?-1:1)*(.374-Math.min(a.x,1-a.x))/.331;
     const mappedX=a.x+Math.sign(offset)*(.126*(venueScale-1))*(1-Math.abs(offset));
     const x=Math.round(mappedX*width),y=Math.round(a.y*height);
-    const step=a.state==='walk'?[0,1,0,-1][Math.floor(time*7+a.phase)%4]:0;
-    const dy=time-a.arrived<.5?Math.round(6*Math.sin((time-a.arrived)*Math.PI*2)):0;
+    const moving=['walk','enter','meet'].includes(a.state);
+    const step=moving?[0,1,0,-1][Math.floor(time*(a.arrival?11:7)+a.phase)%4]:0;
+    const dy=Math.round(a.lift*size);
     shadow(x,y,size*10);
-    const r=unit*size;
-    blit(guestFrame(a,step,(time+a.phase)%4.28<.12),x*w/width,(y-dy)*h/height,r);
-    hitAreas.push({a,x:x*w/width,y:(y-dy)*h/height,rx:11*r,ry:34*r});
+    if(a.arrival)halo(a,x,y-1,size,incoming>10);
+    const r=unit*size,px=x*w/width,py=(y-dy)*h/height;
+    blit(guestFrame(a,step,(time+a.phase)%4.28<.12),px,py,r);
+    hitAreas.push({a,x:px,y:py,rx:11*r,ry:(a.prop==='balloon' && a.pose==='stretch2'?42:34)*r});
   }
-  const x=Math.round(width/2),y=Math.round(height*.619),coupleSize=1.23;
-  shadow(x-16,y,15);shadow(x+14,y,18);
-  coupleCtx.clearRect(0,0,60,35);
-  drawCouple(coupleCtx,30,35,1,time);
-  blit(coupleCanvas,w/2,y*h/height,coupleSize*unit);
-  reserve(w/2-36*unit,(y-50)*h/height,w/2+36*unit,(y+2)*h/height);
-  hearts(x,y-49);
-  if(!options.silent && (time+1)%19<5.6 && w>450)
-    bubble(w/2,(y-57)*h/height,'欢迎来参加我们的婚礼！',Math.round(sz*1.04),true);
-  // 为新签到者保留优先位置。人多时轮换可见昵称，避免字叠在一起。
-  const tags=hitAreas.slice().sort((m,n)=>{
-    const rank=p=>time-p.a.arrived<5?100+p.a.arrived:
-      p.a.until>=time?20+Math.sin(p.a.phase):Math.sin(Math.floor(time/4)+p.a.phase);
-    return rank(n)-rank(m);
-  });
+  if(cat){
+    const x=cat.x*w/width,y=cat.y*h/height,r=cat.size*unit;
+    reserve(x-14*r,y-20*r,x+14*r,y+2*r);
+  }
+  // 高峰时优先展示刚进场的名字，再轮换其余昵称。
+  const tags=hitAreas.slice().reverse();
+  for(const tag of tags){
+    const a=tag.a;
+    if(a.arrival){
+      // 给正在阅读的名字留一段连续时间。移动中短暂闪过的名字仍享有优先权。
+      const r=a.arrival;
+      tag.priority=r.hold>time ? 300-r.hold+time : 200-r.shown*8+r.age;
+      if(r.age>2.6 && r.shown<1.15)tag.priority+=200;
+      if(r.age>4.25 && r.shown<.65)tag.priority+=200;
+    }else tag.priority=a.state==='chat'?40:a.until>=time?20+Math.sin(a.phase):Math.sin(Math.floor(time/4)+a.phase);
+  }
+  tags.sort((m,n)=>n.priority-m.priority);
   for(const tag of tags){
     const {a,x,y,ry}=tag;
     const title=displayName(a.row);
-    const top=Math.round(y-ry-sz*.66);
-    text.font='bold '+sz+'px '+typeface;
-    const len=Math.min(text.measureText(title).width,sz*10,w*.36),tx=clamp(x,len/2+6,w-len/2-6);
-    tag.top=top-sz*.72;
-    if(n>32 && (time-a.arrived>5 || a!==people.at(-1)) && hitAreas.some(b=>b!==tag && b.x+b.rx>tx-len/2 && b.x-b.rx<tx+len/2 && b.y-b.ry<top+sz*.72 && b.y>tag.top))continue;
-    if(!reserve(tx-len/2-5,tag.top,tx+len/2+5,top+sz*.72))continue;
+    const highlight=!!a.arrival;
+    const font=highlight?Math.round(sz*(incoming>12?1.15:1.34)):sz;
+    let top=Math.round(y-ry-font*.71);
+    text.font='bold '+font+'px '+typeface;
+    const len=Math.min(text.measureText(title).width,font*10,w*.36),tx=clamp(x,len/2+6,w-len/2-6);
+    tag.top=top-font*.72;
+    if(n>24 && (!highlight || (incoming>8 && a.arrival.shown>1.8 && a.arrival.hold<=time)) && hitAreas.some(b=>b!==tag && b.x+b.rx>tx-len/2 && b.x-b.rx<tx+len/2 && b.y-b.ry<top+font*.72 && b.y>tag.top))continue;
+    const gap=highlight && incoming>8 ? font*.45 : 5;
+    if(!reserve(tx-len/2-gap,tag.top,tx+len/2+gap,top+font*.72)){
+      if(!highlight || a.arrival.age<3.3 || a.arrival.shown>=.85)continue;
+      // 最拥挤时可借用高一行的位置，用细短金线指回对应宾客。
+      const alt=top-Math.ceil(font*1.55);
+      if(!reserve(tx-len/2-3,alt-font*.72,tx+len/2+3,alt+font*.72))continue;
+      text.fillStyle='#ffd960';text.fillRect(x-1,alt+font*.62,2,top-alt);
+      top=alt;tag.top=top-font*.72;
+    }
+    if(highlight){
+      const r=a.arrival;
+      if(r.hold<=time)r.hold=time+(r.shown<1.1 ? 1.12 : .75);
+      r.shown+=delta;
+    }
     tag.labeled=true;
-    text.lineWidth=Math.max(3,sz*.26);text.strokeStyle=outlines[a.row.side];
+    text.lineWidth=Math.max(3,font*(highlight ? .32 : .26));text.strokeStyle=highlight?'#794117':outlines[a.row.side];
     text.strokeText(title,tx,top,len);
-    text.fillStyle='#ffffea';text.fillText(title,tx,top,len);
+    text.fillStyle=highlight?'#fff285':'#ffffea';text.fillText(title,tx,top,len);
   }
   for(const tag of hitAreas)occupied.push({x:tag.x-tag.rx,y:tag.y-tag.ry,r:tag.x+tag.rx,b:tag.y});
   let quota=w>600?Math.min(5,Math.max(2,Math.ceil(n/5))):1;
   for(const tag of tags){
     if(quota<=0)break;
-    if(tag.labeled && tag.a.until>time){
-      const before=occupied.length;
-      bubble(tag.x,tag.top,displayMsg(tag.a.row),sz);
-      if(occupied.length>before)quota--;
-    }
+    const a=tag.a;
+    if(!tag.labeled || a.arrival || a.row.muted || options.silent)continue;
+    const before=occupied.length;
+    if(a.state==='chat' && a.speaking){
+      const dots='•'.repeat(1+Math.floor((time-a.pair.meet)*3)%3);
+      bubble(tag.x,tag.top,dots,sz);
+    }else if(a.state!=='chat' && a.until>time)bubble(tag.x,tag.top,displayMsg(a.row),sz);
+    if(occupied.length>before)quota--;
   }
 }
 let last=0;
@@ -535,9 +812,13 @@ function frame(now){
   const delta=Math.min(.09,(now-last)/1000);
   last=now;time+=delta;
   if(time>rotateAt)rotate();
-  for(const a of people)advance(a,delta);
+  const clock=elapsed();
+  paintWelcome(clock);socialize();
+  for(const a of people)advance(a,delta,clock);
   ctx.clearRect(0,0,width,height);text.clearRect(0,0,w,h);
-  atmosphere(delta);renderGuests();
+  atmosphere(delta);
+  const cat=window.WeddingWildlife?.draw(ctx,width,height,time,delta,venueScale,people.length);
+  renderGuests(delta,cat);
 }
 function hit(e){
   const y=e.clientY-$('scene').offsetTop;
@@ -562,7 +843,7 @@ function rowActions(host,row,done){
       if(key==='hidden'){
         const i=people.findIndex(p=>p.row===row);
         if(i>=0)people.splice(i,1);
-        if(!row.hidden){row.waiting=false;if(people.length>=maxPeople)people.shift();actor(row,people.length,true)}
+        if(!row.hidden){row.waiting=false;if(people.length>=maxPeople)people.shift();actor(row,people.length)}
       }
       save();done?.();
     };
@@ -598,7 +879,7 @@ function refreshManager(){
   $('roster').replaceChildren(fragment);
 }
 $('clear').onclick=()=>{
-  if(!confirm('隐藏所有场上宾客和示例小人？新人和签到簿会保留，之后可以全部回场。'))return;
+  if(!confirm('隐藏所有场上宾客和示例小人？起司猫和签到簿会保留，之后可以全部回场。'))return;
   for(const row of archive)row.hidden=true;
   options.noDemo=true;resetStage();save();
 };
@@ -735,7 +1016,16 @@ function start(){
 }
 addEventListener('storage',e=>{
   if(e.key===storageKey && !writer){
-    loadState();resetStage();if($('manager').open)refreshManager();
+    // 镜像页按存储事件的顺序增量入场；清场、导入和回场仍按快照还原。
+    let snapshot;
+    try{snapshot=JSON.parse(e.newValue)}catch(_){}
+    const lastRow=snapshot?.records?.at(-1);
+    const row=snapshot?.liveId && lastRow?.id===snapshot.liveId &&
+      snapshot.records.length===archive.length+1 && accept(lastRow,true);
+    if(row){
+      $('count').textContent=archive.length;showNew(row);
+    }else{loadState();resetStage()}
+    if($('manager').open)refreshManager();
   }
 });
 addEventListener('pagehide',()=>{
