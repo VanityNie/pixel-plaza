@@ -1,0 +1,55 @@
+name: Publish Pixel Plaza
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare the static site
+        env:
+          PLAZA_MQTT_PASSWORD: ${{ secrets.PLAZA_MQTT_PASSWORD }}
+        run: |
+          mkdir site
+          cp index.html join.html mqtt.min.js qrcode.min.js THIRD-PARTY.txt site/
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, os
+          password = os.environ['PLAZA_MQTT_PASSWORD']
+          template = Path('config.js').read_text(encoding='utf-8')
+          marker = "'__PLAZA_MQTT_PASSWORD__'"
+          if not password or template.count(marker) != 1:
+              raise SystemExit('Check PLAZA_MQTT_PASSWORD and the config.js placeholder.')
+          Path('site/config.js').write_text(template.replace(marker, json.dumps(password)), encoding='utf-8')
+          PY
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+          retention-days: 1
+
+  deploy:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

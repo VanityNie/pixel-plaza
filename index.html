@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8dddf9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23392d3b' d='M0 7h16v9H0zM2 1h5v2h3V1h5v3h-2v2H9v2H7V6H4V4H2z'/%3E%3Cpath fill='%238fd747' d='M1 8h14v3H1zM3 2h3v1h1v2H5V4H3zm7 1h1V2h3v1h-1v1h-1v1h-2z'/%3E%3Cpath fill='%23d47d42' d='M1 11h14v4H1z'/%3E%3C/svg%3E">
+<title>像素广场 · Pixel Plaza</title>
+<style>
+  :root { --ink:#392d3b; --paper:#fff7df; --edge:clamp(15px,2.25vw,40px); }
+  * { box-sizing:border-box; }
+  body { margin:0; overflow:hidden; background:#92ddfc; color:var(--ink);
+    font:600 16px/1.4 system-ui,"Microsoft YaHei",sans-serif; user-select:none; }
+  #world, #labels { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; }
+  #world, #brand, #qr * { image-rendering:pixelated; }
+  #brand { position:fixed; left:var(--edge); top:var(--edge); width:clamp(230px,22vw,390px); }
+  .pixel { position:relative; border:0; color:var(--ink); background:var(--paper);
+    box-shadow:0 -3px var(--ink),0 3px var(--ink),-3px 0 var(--ink),3px 0 var(--ink),
+      0 6px #392d3b70,3px 3px #392d3b70,inset 0 -4px #edc78f,inset 0 3px #fffef7;
+  }
+  .pixel::before,.pixel::after { content:""; position:absolute; width:3px; height:3px; background:var(--ink); top:0; left:0; }
+  .pixel::after { left:auto; top:auto; bottom:0; right:0; }
+  #panel { position:fixed; top:var(--edge); right:var(--edge); text-align:center; padding:12px 14px 15px;
+    width:clamp(174px,13.5vw,238px); }
+  #panel a { text-decoration:none; color:inherit; display:block; }
+  #panel h1 { font-size:clamp(18px,1.38vw,26px); font-weight:900; margin:0 0 10px;
+    display:flex; justify-content:center; align-items:center; gap:8px; letter-spacing:1px; }
+  #qr { padding:8%; background:white; outline:2px solid #5a4040; margin:2px; aspect-ratio:1; }
+  #qr img,#qr canvas { width:100%; height:auto; }
+  #info { display:flex; gap:9px; align-items:center; justify-content:center; margin-top:12px; font-size:clamp(13px,1vw,17px); }
+  #net { display:flex; align-items:center; gap:5px; }
+  #net::before { content:""; width:8px; height:8px; background:#ffb841; box-shadow:0 0 0 1px #a36238; }
+  #net.online::before { background:#64d467; box-shadow:0 0 0 1px #388747; }
+  #net.error::before { background:#eb6550; box-shadow:0 0 0 1px #973b3b; }
+  #people { display:flex; align-items:center; gap:5px; border-left:2px solid #e2c493; padding-left:9px; }
+  #count { white-space:nowrap; }
+  #tools { display:flex; gap:15px; position:fixed; right:var(--edge); bottom:var(--edge); }
+  button { display:inline-flex; align-items:center; justify-content:center; gap:8px; cursor:pointer;
+    padding:0 14px 3px; height:42px; font:inherit; font-size:15px; font-weight:700; touch-action:manipulation; }
+  button:hover { background:#fffdf2; }
+  button:active { transform:translateY(3px); }
+  :focus-visible { outline:4px solid #f67b31; outline-offset:6px; }
+  #full { width:44px; padding:0 0 3px; }
+  svg { display:block; flex:none; }
+  #notice, #confirm { position:fixed; inset:0; background:#30253b66; display:grid; place-items:center; }
+  [hidden] { display:none !important; }
+  #notice { background:transparent; pointer-events:none; place-items:start center; top:var(--edge); }
+  #notice div { padding:10px 18px 14px; font-size:15px; }
+  #confirm section { text-align:center; padding:25px 30px 32px; }
+  #confirm h2 { font-size:20px; margin:0; }
+  #confirm p { font-weight:500; font-size:15px; margin:10px auto 24px; }
+  #confirm button { min-width:94px; margin:0 7px; }
+  #yes { background:#ffac71; box-shadow:0 -3px var(--ink),0 3px var(--ink),-3px 0 var(--ink),3px 0 var(--ink),inset 0 -4px #e17650; }
+  @media (max-height:620px), (max-width:760px) {
+    :root { --edge:15px; }
+    #brand { width:clamp(145px,42vw,210px); }
+    #panel { width:138px; padding:8px 9px 12px; }
+    #panel h1 { font-size:15px; margin-bottom:7px; }
+    #info { margin-top:8px; font-size:11px; gap:5px; }
+    #people { padding-left:4px; gap:2px; }
+    #tools { gap:12px; }
+    button { height:36px; padding:0 9px 3px; font-size:13px; gap:4px; }
+    #full { width:36px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="world" aria-label="像素广场，观众角色会在草地上散步"></canvas>
+<canvas id="labels" aria-hidden="true"></canvas>
+<canvas id="brand" width="110" height="34" role="img" aria-label="像素广场 Pixel Plaza"></canvas>
+<aside id="panel" class="pixel">
+  <a id="join" target="_blank" rel="noopener" title="点击在新标签页打开手机端">
+    <h1><svg width="20" height="22" viewBox="0 0 20 22" shape-rendering="crispEdges" aria-hidden="true">
+      <path d="M4 0H16V2H18V20H16V22H4V20H2V2H4Z" fill="#392d3b"/>
+      <path d="M4 3H16V16H4Z" fill="#8de6cf"/><path d="M8 18H12V20H8Z" fill="#fff4d6"/>
+      <path d="M5 5H9V7H7V9H5ZM15 14H11V12H13V10H15Z" fill="#26646b"/></svg>扫码加入</h1>
+    <div id="qr" aria-label="入场二维码"></div>
+  </a>
+  <div id="info">
+    <span id="net" role="status">连接中</span>
+    <span id="people" title="本屏显示的角色数"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <path d="M4 1h5v1h1v5H9v1H4V7H3V2h1zM3 9h7v1h2v5H1v-5h2zM11 3h3v4h-1v1h-2zM12 9h2v1h2v5h-3v-5h-1z"/></svg>
+      <span id="count">0 人</span></span>
+  </div>
+</aside>
+<nav id="tools" aria-label="广场管理">
+  <button id="clear" class="pixel" title="清空场内小人"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+    <path d="M6 1H12V3H17V5H1V3H6ZM3 6H15V16H14V17H4V16H3ZM6 8V14H8V8ZM10 8V14H12V8Z" fill-rule="evenodd"/></svg>清空场地</button>
+  <button id="toggle" class="pixel" aria-controls="panel" aria-expanded="true"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+    <path d="M0 0h8v8H0zM2 2v4h4V2zM10 0h8v8h-8zM12 2v4h4V2zM0 10h8v8H0zM2 12v4h4v-4zM10 10h3v3h-3zM15 10h3v5h-3zM10 15h3v3h-3zM13 13h2v2h-2zM15 16h3v2h-3z" fill-rule="evenodd"/></svg><span>隐藏二维码</span></button>
+  <button id="full" class="pixel" title="进入全屏" aria-label="进入全屏"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+    <path d="M1 1h7v3H4v4H1ZM19 1v7h-3V4h-4V1ZM1 19v-7h3v4h4v3ZM19 19h-7v-3h4v-4h3Z"/></svg></button>
+</nav>
+<div id="notice" hidden role="status"><div class="pixel"></div></div>
+<div id="confirm" hidden>
+  <section role="dialog" class="pixel" aria-modal="true" aria-labelledby="question">
+    <h2 id="question">清空场内小人？</h2>
+    <p>本屏的角色和存档会一起清空。</p>
+    <button id="no" class="pixel">取消</button><button id="yes" class="pixel">确认清空</button>
+  </section>
+</div>
+<script src="./config.js"></script>
+<script src="./qrcode.min.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const {config, drawPerson, validate, chars} = Plaza;
+const world = $('world'), ctx = world.getContext('2d',{alpha:false});
+const labels = $('labels'), pen = labels.getContext('2d');
+const round = Math.round, floor = Math.floor, sin = Math.sin, cos = Math.cos;
+const clamp = (v,lo,hi) => Math.max(lo, Math.min(hi,v));
+let W, H, unit, dpr, terrain, front, sky, clouds, mill, creek;
+let brush = ctx;
+const rect = (x,y,w,h,c) => { brush.fillStyle=c; brush.fillRect(round(x),round(y),round(w),round(h)); };
+function oval(x,y,w,h,c) {
+  for(let n=-h;n<=h;n++) {
+    const k = round(w * Math.sqrt(1 - n*n / ((h+.25)*(h+.25))));
+    rect(x-k,y+n,k*2+1,1,c);
+  }
+}
+function pixelLine(x1,y1,x2,y2,size,color) {
+  const dx=x2-x1, dy=y2-y1, length=Math.max(1, Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))));
+  for(let i=0;i<=length;i++) rect(x1+dx*i/length,y1+dy*i/length,size,size,color);
+}
+function layer(w=W,h=H) {
+  const canvas=document.createElement('canvas');
+  canvas.width=w; canvas.height=h;
+  brush=canvas.getContext('2d'); brush.imageSmoothingEnabled=false;
+  return canvas;
+}
+let seed;
+function rand() { seed = (Math.imul(1664525,seed)+1013904223)>>>0; return seed/4294967296; }
+const int = (lo,hi) => lo + floor(rand()*(hi-lo+1));
+const choose = list => list[int(0,list.length-1)];
+
+// 手绘字标。每个字的横纵笔画按像素网格排布。
+function logo() {
+  const logoCtx = $('brand').getContext('2d');
+  const glyphs = [
+    ['...##....##....','..##....######.','..##...##..##..','.###..##..##...','####.##########','..##.##..##..##','..##.##########','..##...####....','..##..##.##.##.','..##.##.###.#..','..##...##.###..','..##..##..####.','..##.##..###.##','..##...##.##..#','..##.##.###....'],
+    ['......##.......','.#############.','......##.......','..###########..','......##.......','###############','.....##........','....##...##....','...#######..#..','......##...##..','.#############.','......##.......','..##..##..##...','.##...##...##..','##..####....##.'],
+    ['.......##......','........##.....','..#############','..#############','..##...........','..##...........','..##...........','..##...........','..##...........','..##...........','..##...........','.##............','.##............','##.............','#..............'],
+    ['..##...........','..##..########.','..##......###..','..##.....###...','#####...###....','..##...###.....','..##..#########','..##....##.####','..##...##..####','..##..##..##.##','..#####..##..##','####....##...##','##.....##....##','......##....###','.....##...####.']
+  ];
+  brush=logoCtx;
+  const pixels=[];
+  glyphs.forEach((g,k)=>g.forEach((row,y)=>[...row].forEach((v,x)=>{
+    if(v==='#') pixels.push([25+20*k+x,4+y,k]);
+  })));
+  const abc = {P:'7557444',I:'7222227',X:'5552555',E:'7447447',L:'4444447',A:'2557555',Z:'7112447'};
+  [...'PIXEL PLAZA'].forEach((ch,i)=>{
+    if(ch===' ') return;
+    [...abc[ch]].forEach((v,y)=>{ for(let x=0;x<3;x++) if(v & (4>>x)) pixels.push([33+i*5+x,24+y,-1]); });
+  });
+  for(const [x,y,k] of pixels) rect(x-1,y-1,3,k<0?3:5,'#372b43');
+  for(const [x,y,k] of pixels) if(k>=0) rect(x,y+1,1,1,k<2?'#b68469':'#c47032');
+  for(const [x,y,k] of pixels) rect(x,y,1,1,k<2?(y<17?'#fffdeb':'#ffebbb'):(y<7?'#fff489':y<16?'#ffda4f':'#ffad39'));
+  const tile = [
+    '..............####..','...........###llll#.','..#####...#llggggg#.','.#llggg###gggggg##..','.#lggggg##gddd##....','..##ggdd##dd##......','....####.##.........','.......#.##.........',
+    '..################..','.#lllylllllllyllll#.','#llgggggggggggggggg#','#gggggggddgggggggdg#','#gddgggdooddgdddgdo#','#dboddgooobbdoobdoo#','#oooooboobooooobboo#','#bbooboooooboboooob#','#ooobooobbooooobobb#','#boooobooooobboooob#','.#bbbbbbbbbbbbbbbb#.','..################..'
+  ];
+  const pal = {'#':'#392c3e',l:'#dbfb61',y:'#fffdae',g:'#8dd741',d:'#3d9f54',o:'#d98245',b:'#a84e39'};
+  tile.forEach((row,y)=>[...row].forEach((ch,x)=>{if(pal[ch]) rect(x+1,y+1,1,1,pal[ch]);}));
+  for(const x of [24,92]) { rect(x,27,5,1,'#483243'); rect(x+2,25,1,5,'#483243'); rect(x+2,27,1,1,'#fff3b0'); }
+  brush=ctx;
+}
+logo();
+
+// 天空、云团、远景雪峰
+function makeSky() {
+  sky=layer(W,round(H*.36));
+  for(let i=0;i<sky.height;i+=3) {
+    const f=Math.min(1,i/(H*.28));
+    rect(0,i,W,3,'rgb('+round(91+118*f)+','+round(190+55*f)+','+round(249-4*f)+')');
+  }
+  const sx=round(.646*W),sy=round(.116*H);
+  for(let k=31;k>=17;k-=4) oval(sx,sy,k,k,'#ffffd32c');
+  oval(sx,sy,15,15,'#fffde3'); oval(sx,sy,13,13,'#fff297');
+  oval(sx,sy-2,11,10,'#fff9b3');
+  clouds=[];
+  const num=Math.ceil(W/86);
+  for(let i=0;i<num;i++) {
+    const big=i%2, w=int(47,61)+big*20;
+    const canvas=layer(w+14,35);
+    const pieces=[];
+    for(let j=0;j<7;j++) {
+      const x=7+round(w*(.12+j*.125));
+      const r=round((1-Math.abs(j-3)*.21)*int(8,14))+big;
+      pieces.push([x,round(26-r*.5)+int(-1,1),r+2,r]);
+    }
+    for(const [x,y,a,b] of pieces) oval(x,y,a,b,'#cdeefc');
+    for(const [x,y,a,b] of pieces) oval(x-1,y-2,a-1,b-1,'#fffef0');
+    brush.clearRect(0,27,w+14,8);
+    rect(7,27,w-1,2,'#cdeefc'); rect(4,26,w-10,1,'#fffef0');
+    rect(w*.45,29,w*.4,1,'#e6faff');rect(w,25,12,1,'#fffef0');
+    const x=round((i+.4)*W/num-w/2);
+    clouds.push({canvas,x,y:round(H*(big?.192:.091)+int(-5,3))-29,v:big?.72:1.1});
+  }
+  seed=6713;
+}
+function mountains() {
+  const y0=round(H*.32);
+  for(let i=-1;i<=Math.ceil(W/72);i++) {
+    const x0=i*72+int(-15,15), top=y0-int(34,57);
+    for(let i=-62;i<=62;i++) {
+      const bottom=top+round(Math.abs(i)*.82+sin(.5*i)*1.7+sin(.17*i)*2);
+      const edge=round(13+sin(i*.6)*3+sin(i*.28)*3);
+      const side=i<0 || i<sin(i)*2;
+      rect(x0+i,bottom,1,Math.max(0,y0-bottom),side?'#84cce4':'#70b6d5');
+      if(bottom<top+edge) rect(x0+i,bottom,1,top+edge-bottom,side?'#edffff':'#b2dff2');
+      if(i>=0 && i<35) rect(x0+i,bottom+int(0,3),1,int(3,10),'#7bbfdc');
+    }
+  }
+  for(let k=0;k<3;k++) {
+    for(let x=0;x<W;x++) {
+      const y=round(y0-24+10*k+(8-1.5*k)*sin(x*.044+k*2.1)+3*cos(x*.109)+1.6*sin(x*.2));
+      const color=['#79c8ce','#58b9af','#48a395'][k];
+      rect(x,y,1,Math.max(1,y0+7-y),color);
+      if(k && rand()<.38) {
+        const h=int(2,9); rect(x,y-h,1,h+1,color); rect(x-1,y-h*.6,3,round(h*.8),color);
+      }
+    }
+  }
+}
+
+// 通过明暗分组的小叶簇保留像素画的硬边和体积。
+const woods=[
+  ['#1a6061','#237360','#339052','#63b63e','#92ce3c','#c4e84d'],
+  ['#175760','#18716b','#248c67','#41ad59','#76cc52','#b6df52'],
+  ['#2a7868','#389162','#51ab55','#77c742','#a5d942','#d7ec55']
+];
+function leaves(x,y,w,h,p) {
+  oval(x,y,w,h,p[0]);
+  const parts=[];
+  for(let i=0;i<13;i++) {
+    const a=i*Math.PI*2/13, r=int(3,Math.max(4,floor(w*.47)));
+    const dx=round(cos(a)*w*.75),dy=round(sin(a)*h*.72);
+    parts.push([x+dx,y+dy,r,round(r*.86),dy+dx*.45]);
+  }
+  for(const [a,b,r,s] of parts) oval(a,b,r+1,s+1,p[0]);
+  oval(x,y,w,h-1,p[1]);
+  parts.push([x,y,round(w*.62),round(h*.62),-2]);
+  parts.sort((a,b)=>b[4]-a[4]);
+  for(const [a,b,r,s,l] of parts) {
+    const level=l>h*.36?1:l>0?2:3;
+    oval(a,b,r,s,p[level]); oval(a-1,b-1,r-1,s-1,p[level+1]);
+    for(let j=0;j<r*1.6;j++) {
+      const dx=int(-r+1,r-1),dy=round(Math.sqrt(r*r-dx*dx)*.72);
+      rect(a+dx-1,b-dy+int(-1,1),int(1,3),int(1,2),p[level+2]);
+      if(rand()<.55) rect(a+dx,b+dy,int(1,2),1,p[level]);
+    }
+  }
+}
+function tree(x,y,r,k) {
+  const t=round(r*.9),p=woods[k];
+  oval(x+3,y,r,4,'#478d58'); oval(x,y,r-3,3,'#317553');
+  const bark='#543639';
+  for(const side of [-1,1]) {
+    pixelLine(x-3,y-7,x+side*9-2,y-1,4,bark);
+    pixelLine(x-3,y-9,x+side*10-2,y-t,5,bark);
+    pixelLine(x-2,y-5,x+side*7-1,y-1,2,'#a45d38');
+  }
+  rect(x-5,y-t,11,t,bark); rect(x-4,y-t,8,t,'#955034'); rect(x-3,y-t,3,t,'#d67e3e');
+  rect(x-2,y-t+4,1,t-7,'#f1a749'); rect(x+2,y-9,2,8,'#774038');
+  leaves(x,y-t-r+4,r,round(r*.9),p);
+  leaves(x-4,y-t-r-6,round(r*.75),round(r*.8),p);
+  if(k===0) for(let j=0;j<8;j++) {
+    const dx=x+int(-r+3,r-3),dy=y-t-r+int(-7,7);
+    rect(dx,dy-1,2,4,'#833c36'); rect(dx-1,dy,4,2,'#fe6037'); lineDot(dx,dy,'#fffCAA');
+  }
+}
+function lineDot(x,y,c) {rect(x,y,1,1,c);}
+function pine(x,y,h) {
+  rect(x-1,y-8,3,8,'#754639');
+  for(let j=0;j<3;j++) {
+    const ht=round(h*(.55-.08*j));
+    for(let i=0;i<ht;i++) {
+      const s=floor(i*.55),cy=y-h+round(h*(.36-.18*j))+i;
+      rect(x-s-1,cy,2*s+3,1,'#206b5a');
+      if(i>ht-3) continue;
+      rect(x-s,cy,s*2+1,1,['#268259','#31994f','#4aaf57'][j]);
+      rect(x-s,cy,s,1,['#3aab57','#58bb55','#83d457'][j]);
+    }
+  }
+}
+function fence(x,y,n) {
+  const edge='#884932';
+  for(const yy of [y-8,y-4]) {
+    rect(x,yy,n*11,4,edge); rect(x,yy+1,n*11,2,'#efac56'); rect(x,yy+1,n*11,1,'#ffe397');
+  }
+  for(let i=0;i<=n;i++) {
+    const a=x+i*11;
+    rect(a-2,y-10,5,12,edge); rect(a-1,y-11,3,1,edge);
+    rect(a-1,y-9,3,10,'#e49750'); rect(a-1,y-10,2,10,'#ffcf79'); lineDot(a,y-7,edge);
+  }
+}
+function flower(x,y,k=0) {
+  rect(x,y,1,4,'#469d43'); rect(x-2,y+2,2,1,'#58a53c'); rect(x+1,y+1,1,1,'#469d43');
+  const c=['#fffef1','#ff7162','#ffda39','#ca91fa'][k];
+  rect(x-1,y,3,1,c); rect(x,y-1,1,3,c); lineDot(x,y,k===2?'#e37f26':'#ffbc31');
+}
+function flowerBed(x,y,n) {
+  for(let i=0;i<n;i++) {
+    flower(x+int(-9,9),y+int(-3,3),choose([0,0,1,2,3]));
+  }
+}
+function rock(x,y,w) {
+  const h=Math.ceil(w*.6);
+  oval(x,y,w+1,2,'#579946'); oval(x,y-2,w,h,'#455566');
+  oval(x,y-3,w-1,h-1,'#8594a1'); oval(x-1,y-4,w-2,h-2,'#b7c8bf');
+  rect(x-floor(w/2),y-h-2,w-1,1,'#e3ebcf');
+}
+
+// 屋瓦、砖墙和十字窗
+const timber='#713b39';
+function windowPane(x,y) {
+  rect(x-5,y-6,11,13,timber); rect(x-4,y-5,9,11,'#ffa84e');
+  rect(x-3,y-4,7,9,'#365274'); rect(x-3,y-3,6,6,'#6099af');
+  rect(x-3,y-2,2,3,'#96d7da'); rect(x,y-5,1,11,'#ffe8ad'); rect(x-4,y,9,1,'#ffe8ad');
+  rect(x-6,y+6,13,2,timber); rect(x-5,y+6,11,1,'#f59848');
+}
+function cottage(x,y) {
+  oval(x,y,43,6,'#70b544');
+  rect(x-30,y-33,61,34,timber); rect(x-28,y-32,56,30,'#ffedb9');
+  rect(x-28,y-30,56,10,'#f5bf7b'); rect(x-28,y-4,56,3,'#cc7551');
+  for(const dx of [-28,-10,10,26]) {
+    rect(x+dx,y-27,3,25,timber); rect(x+dx,y-23,1,20,'#b7643a');
+  }
+  rect(x+17,y-53,9,20,timber);rect(x+18,y-52,7,18,'#dc6445');
+  rect(x+16,y-54,11,4,timber);rect(x+17,y-53,9,2,'#ff9550');
+  rect(x+18,y-49,3,2,'#fa9651');rect(x+21,y-46,4,2,'#fa9651');
+  // 主屋顶和小山墙
+  for(let j=0;j<25;j++) {
+    const xx=x-23-floor(j*.48),ww=2*(x-xx)+1;
+    rect(xx-2,y-48+j,ww+4,1,timber);
+    rect(xx,y-48+j,ww,1,j%5===4?'#b53e37':j>17?'#dc4538':'#f05b39');
+    for(let i=0;i<ww-4;i+=6) {
+      if(j%5===0)rect(xx+i,y-48+j,4,1,'#ff9549');
+      if(j%5===3)rect(xx+i+1,y-48+j,1,1,'#c84135');
+    }
+  }
+  rect(x-24,y-51,49,3,timber);rect(x-23,y-50,47,2,'#ff9850');
+  rect(x-36,y-23,73,3,timber);rect(x-34,y-23,69,1,'#ff9646');
+  for(let i=0;i<18;i++) {
+    const r=floor(i*.97);
+    rect(x-r-2,y-42+i,2*r+5,1,timber);
+    if(i>4) rect(x-r+3,y-42+i,r*2-5,1,'#ffeaac');
+  }
+  rect(x-11,y-25,23,5,'#ffedb9');
+  for(const k of [-1,1]) {
+    pixelLine(x-1,y-42,x+k*17-1,y-25,3,'#ff8550');
+    pixelLine(x-1,y-39,x+k*16-1,y-23,2,timber);
+  }
+  oval(x,y-29,4,4,timber);oval(x,y-29,3,3,'#5db2bb');rect(x,y-32,1,7,'#ffc568');rect(x-3,y-29,7,1,'#ffc568');
+  for(const k of [-18,18]) {
+    windowPane(x+k,y-13);
+    rect(x+k-6,y-6,13,3,'#a14737');
+    for(let i=-4;i<6;i+=3) flower(x+k+i,y-8,int(0,2));
+  }
+  rect(x-7,y-18,15,18,timber);rect(x-5,y-16,11,16,'#b25537');
+  for(let i=-4;i<5;i+=3)rect(x+i,y-16,2,16,'#dd8440');
+  rect(x-3,y-15,7,6,timber);rect(x-2,y-14,5,4,'#75bcbd');rect(x,y-14,1,4,'#ffe6a3');
+  rect(x+3,y-7,2,2,'#fff280');rect(x-10,y,21,2,'#8d5b49');rect(x-9,y,19,1,'#f9bc7e');
+}
+function windmill(x,y) {
+  mill={x,y:y-43};
+  oval(x,y,27,4,'#69ac49');
+  for(let i=0;i<44;i++) {
+    const r=round(11+i*.1);
+    rect(x-r-2,y-44+i,2*r+5,1,'#764047'); rect(x-r,y-44+i,2*r,1,'#fff5cb');
+    rect(x+r-6,y-44+i,7,1,'#eab487');
+    if(rand()>.6) rect(x+int(-r,r-4),y-44+i,4,1,'#f8cb8b');
+  }
+  for(let i=0;i<17;i++) {
+    rect(x-i-1,y-59+i,2*i+3,1,timber);rect(x-i+1,y-59+i,Math.max(1,2*i-1),1,'#e65744');
+    rect(x-i+1,y-59+i,i,1,'#ff8547');
+  }
+  rect(x-17,y-42,35,3,timber);
+  windowPane(x,y-27);
+  rect(x-18,y-18,37,3,timber);rect(x-17,y-18,35,1,'#e48445');
+  rect(x-5,y-12,11,12,timber);rect(x-3,y-10,7,10,'#bf663d');rect(x+1,y-6,2,2,'#ffd152');
+  rect(x-16,y-3,10,3,'#b55644'); rect(x+6,y-3,10,3,'#b55644');
+}
+function blades(time) {
+  if(!mill) return;
+  const {x,y}=mill;
+  for(let i=0;i<4;i++) {
+    const a=time*.31+i*Math.PI*.5+.4, dx=cos(a), dy=sin(a);
+    const bar=(d1,d2,t,w,c) => pixelLine(x+dx*d1-dy*t,y+dy*d1+dx*t,x+dx*d2-dy*t,y+dy*d2+dx*t,w,c);
+    bar(0,34,0,2,'#714234');
+    for(let k=1;k<7;k++) bar(11,34,k,2,k===6?'#844633':'#fff7d2');
+    for(let j=11;j<=35;j+=6) pixelLine(x+dx*j,y+dy*j,x+dx*j-dy*6,y+dy*j+dx*6,1,'#b46739');
+  }
+  oval(x,y,4,4,timber); oval(x,y,2,2,'#ffaf46'); lineDot(x-1,y-1,'#fff29c');
+}
+
+function landscape() {
+  seed=372; makeSky(); terrain=layer(); mountains();
+  const horizon=round(.327*H), bank=round(H*.895);
+  const mid=round(W*.57);
+  creek=x=>bank+round(3.5*sin(x*.035)+3*cos(x*.067));
+  rect(0,horizon,W,H,'#a8db53');
+  for(let j=0;j<W*H/115;j++) {
+    const x=int(0,W),y=int(horizon,H);
+    oval(x,y,int(4,14),int(1,4),choose(['#a3d951','#b2df58','#a1d74f','#96d14f','#b3df58']));
+  }
+  for(let x=0;x<W;x++) {
+    const y=creek(x);
+    rect(x,y-3,1,H,'#599f47'); rect(x,y-2,1,H,'#497745');
+    rect(x,y,1,H,'#975436'); rect(x,y+int(1,2),1,H,'#cd8548');
+    rect(x,y+int(4,6),1,H,'#348f8e'); rect(x,y+8,1,H,'#4ac9c6');
+    rect(x,y+int(9,11),1,H,'#5bded2'); rect(x,y+int(13,16),1,H,'#4bcece');
+    rect(x,y+int(20,23),1,H,'#3ebad0');
+    if(rand()<.18) rect(x,y+int(5,10),int(1,5),1,'#c9ffdc');
+  }
+  for(let i=0;i<W*.48;i++) rect(int(0,W),bank+int(12,40),int(1,8),1,choose(['#6ee8cd','#92fddd','#28aebf']));
+  // 通向小屋和木桥的两条连贯步道
+  const houseX=round(W*.183), houseY=round(H*.392);
+  const pathX=t=>W*(.52-.108*sin(t*4.65))+(mid-W*.628)*t;
+  const pathY=x=>H*(.574+.045*sin(x/W*7+.45)-(W<316?.04:.21)*Math.exp(-Math.pow((x/W-.183)*9,2)));
+  const path=new Uint8Array(W*H);
+  for(let y=horizon;y<bank;y++) {
+    const t=(y-horizon)/(bank-horizon),center=pathX(t),wide=7+t*19;
+    const wobble=2*sin(y*.22)+int(-1,1);
+    for(let x=0;x<W;x++) {
+      if(y>creek(x)-3) continue;
+      const start=W<316?0:houseX-12;
+      const lane=x>start && Math.abs(y-pathY(x)-sin(x*.11)*2)<11+2*cos(x*.12)+rand()*2;
+      if(Math.abs(x-center-wobble)<wide || lane || (W>=316 && y>=houseY && Math.hypot(x-houseX,y-houseY)<18))
+        path[x+y*W]=1;
+    }
+  }
+  for(let y=horizon;y<bank;y++) for(let x=0;x<W;x++) {
+    const a=x+W*y;
+    if(!path[a]) continue;
+    const edge=x>1 && x<W-2 && (!path[a+1] || !path[a-1] || !path[a+W] || !path[a-W]);
+    rect(x,y,1,1,edge?'#d7b25d':rand()>.955?'#f3c87b':'#ffdf93');
+  }
+  for(let i=0;i<W*H/42;i++) {
+    const x=int(0,W-1),y=int(horizon,creek(x)-6);
+    if(path[x+W*y]) {
+      const w=int(1,4);
+      if(rand()>.93) {
+        rect(x,y,6,3,'#eeb771'); rect(x-1,y+1,8,1,'#f4c679'); rect(x,y-1,5,3,'#ffedb0');
+      } else rect(x,y,w,1,choose(['#ffd88b','#f4bc6a','#fff1ae']));
+    } else {
+      const c=choose(['#90c744','#7ebe46','#d2ef6a','#c5ec69']);
+      rect(x,y,int(1,4),1,c);
+      if(rand()<.32) { rect(x-1,y-1,1,1,c);rect(x+1,y-2,1,2,c); }
+      if(rand()<.075) flower(x,y,int(0,2));
+    }
+  }
+  for(let x=0;x<W;x+=int(4,10)) pine(x,horizon+int(0,5),int(12,33));
+  for(let x=0;x<W;x+=int(6,13)) leaves(x,horizon+int(-3,1),int(6,11),int(4,8),woods[int(1,2)]);
+  fence(-3,horizon+18,floor((houseX-10)/11));
+  fence(houseX+19,horizon+17,Math.max(1,floor((W*.38-houseX)/11)));
+  fence(round(.629*W),horizon+16,Math.ceil(W*.4/11));
+  const narrow=W<316;
+  if(!narrow) {
+    tree(houseX-36,houseY-9,16,1); tree(houseX+31,houseY-11,13,2);
+    cottage(houseX,houseY);
+    for(const side of [-1,1]) {
+      leaves(houseX+side*32,houseY-1,10,5,woods[1]); flowerBed(houseX+side*31,houseY,8);
+    }
+  }
+  windmill(round(W*(narrow?.49:.71)),horizon+17);
+  for(let x=round(W*.8);x<W+20;x+=int(18,32)) tree(x,horizon+int(8,20),int(12,18),int(0,2));
+  for(let x=0;x<=W;x+=int(17,40)) {
+    if(x<W*.38 || x>W*.74) flowerBed(x,horizon+22,int(4,11));
+  }
+  // 两侧树篱与近景
+  for(const side of [-1,1]) {
+    const edge=side===1?0:W;
+    for(let i=0;i<3;i++) tree(edge+side*int(0,13),horizon+32+i*21,int(17,23),i===1?0:1);
+    for(let i=0;i<3;i++) leaves(edge+side*int(3,18),horizon+80+i*9,12,8,woods[1]);
+    flowerBed(edge+side*25,horizon+83,9);
+    for(let i=0;i<3;i++) rock(edge+side*int(8,24),horizon+int(89,99),int(4,7));
+  }
+  // 河上木桥
+  const by=bank-11;
+  for(let y=by;y<H+6;y+=5) {
+    rect(mid-27,y,55,6,'#77423c');rect(mid-26,y,53,4,choose(['#d68845','#eca958','#eeac5d']));
+    rect(mid-26,y,53,1,'#ffcd74'); rect(mid+int(-20,12),y+2,int(3,9),1,'#b66e3d');
+    lineDot(mid-21,y+2,timber); lineDot(mid+21,y+2,timber);
+  }
+  for(const x of [mid-25,mid+25]) {
+    rect(x-2,by-5,5,H,timber);rect(x-1,by-4,3,H,'#e79a55');
+    for(let y=by-8;y<H+8;y+=18) {
+      rect(x-4,y,9,13,timber);rect(x-3,y+1,7,11,'#a75b37');
+      rect(x-2,y+1,2,11,'#d88b4d');rect(x-3,y+1,7,4,'#ffe099');
+      rect(x-2,y+2,5,2,'#ebae64');
+    }
+  }
+  // 木路牌
+  const px=round(W*.142),py=round(H*(narrow?.711:.78));
+  oval(px+1,py+1,9,2,'#78b740'); rect(px-2,py-19,5,20,timber); rect(px-1,py-18,2,18,'#be783f');
+  for(let i=0;i<11;i++) {
+    const n=5-Math.abs(i-5);
+    rect(px-10,py-18+i,19+n,1,timber);
+    if(n>0) rect(px-9,py-18+i,16+n,1,i===1?'#ffefaa':'#ffbf64');
+  }
+  rect(px-5,py-14,11,3,'#ac4038');
+  for(let i=0;i<4;i++) rect(px+2+i,py-16+i,2,7-i*2,'#ac4038');
+  flowerBed(px-5,py,4);
+  front=layer();
+  for(const side of [-1,1]) {
+    const edge=side===1?0:W;
+    for(let i=0;i<2;i++) tree(edge+side*(6+i*19),bank+i*11,int(21,26),i===1?0:1);
+    for(let i=0;i<(narrow?3:6);i++) {
+      const x=edge+side*(5+i*16);
+      rock(x,creek(x)+4,int(4,8)); leaves(x,creek(x),int(10,14),int(6,10),woods[i%2]);
+      flowerBed(x,creek(x)-3,6);
+    }
+    for(let i=0;i<5;i++) leaves(edge+side*int(0,44),H-int(0,7),int(12,21),int(8,12),woods[i%2]);
+  }
+  brush=ctx;
+}
+function background(time) {
+  ctx.drawImage(sky,0,0);
+  for(const cloud of clouds) {
+    const x=round((cloud.x+time*cloud.v+105)%(W+110))-105;
+    ctx.drawImage(cloud.canvas,x,cloud.y);
+  }
+  // 雁群与水波
+  for(let k=0;k<4;k++) {
+    const x=round(W*.44+k*11+sin(time*.16)*16),y=round(H*.08+Math.abs(k-1)*4+sin(time*1.5+k));
+    const up=sin(time*3+k)<0?-1:1;
+    rect(x,y,2,1,'#427896'); rect(x-2,y+up,2,1,'#427896'); rect(x+2,y+up,2,1,'#427896');
+  }
+  ctx.drawImage(terrain,0,0); blades(time);
+  if(W>=316) {
+    for(let i=0;i<4;i++) {
+      const f=(i*.25+time*.19)%1;
+      const x=round(W*.183)+21+round(10*f+2*sin(10*f)),y=round(H*.392)-57-round(25*f);
+      oval(x,y,round(2+f*4),round(1+f*3),'rgba(255,252,224,'+(.78-f*.78)+')');
+    }
+  }
+  for(let i=1;i<W/10;i++) {
+    const x=round(i*10+sin(i+time)),y=creek(x)+11+(i*11)%19;
+    if(Math.abs(x-W*.57)>32 && sin(i*16+time*2)>.63) rect(x,y,3,1,'#f4ffdf');
+  }
+}
+
+// 仅持久化入场资料。位置、动画、发言计时和昵称布局均由本屏计算。
+const storageKey='plaza.v1:'+config.topic;
+let people=[], preview=false, storageWarning=false, noticeTimer;
+const seen=new Set();
+const random=(a,b)=>a+Math.random()*(b-a);
+const spots=[[.246,.60],[.454,.505],[.702,.60],[.392,.788],[.632,.812]];
+const villagers=[
+  ['小麦','欢迎来玩！',3,0,0,'sprout'],
+  ['阿橘','出发去探险！',1,2,4,'cap'],
+  ['芋圆','今天风很甜～',6,6,0,'flower'],
+  ['小蓝','来散步吧！',0,5,1,'glasses'],
+  ['青团','遇见你真好！',4,1,0,'none']
+];
+function inform(text) {
+  $('notice').firstElementChild.textContent=text; $('notice').hidden=false;
+  clearTimeout(noticeTimer); noticeTimer=setTimeout(()=>$('notice').hidden=true,3800);
+}
+function count() {
+  $('count').textContent=preview?'0 位观众':people.length+' 人';
+  $('people').title=preview?'当前为示例村民，第一位观众入场后自动退出':'本屏在场人数（保留最近 '+config.maxPeople+' 人）';
+}
+function remember() {
+  count();
+  try { localStorage.setItem(storageKey,JSON.stringify(people.map(p=>p.data))); }
+  catch (_) { if(!storageWarning) inform('无法保存到本机，刷新后可能丢失'); storageWarning=true; }
+}
+function spawn(data,spot,example=-1,arrive=false) {
+  const [u,v]=spot || findSpot();
+  const now=performance.now()/1000;
+  const say=arrive || example===0 || example===2;
+  people.push({data,u,v,tu:u,tv:v,mode:'idle',left:u>.54,moveAt:now+random(2,6)+(preview?4:0),
+    speed:random(8,15),phase:random(0,6),frames:new Map(),born:arrive?now:-10,
+    talkAt:now+random(6,16),until:say?now+6:0});
+  seen.add(data.id);
+}
+function findSpot() {
+  let spot,best=-1;
+  for(let i=0;i<14;i++) {
+    const u=random(.155,.847),v=random(.494,.85);
+    if(u<.202 && v>.687) continue;
+    let d=Infinity;
+    for(const q of people) d=Math.min(d,Math.hypot((u-q.u)*W,(v-q.v)*H));
+    if(d>best) { best=d;spot=[u,v]; }
+    if(d>80) break;
+  }
+  return spot||[.5,.67];
+}
+function restore() {
+  let saved=null;
+  try {saved=localStorage.getItem(storageKey);}
+  catch(_) {inform('存档不可用，将临时保留本次角色');}
+  if(saved!==null) {
+    try {
+      const list=JSON.parse(saved);
+      for(const item of list.slice(-config.maxPeople)) {
+        const data=validate(item);
+        if(data && !seen.has(data.id)) spawn(data);
+      }
+    } catch(_) {inform('本地存档异常，已跳过');}
+  } else if(config.showVillagers) {
+    preview=true;
+    villagers.forEach(([name,msg,h,s,p,accessory],i)=>{
+      const {hair,shirt,pants}=Plaza.colors;
+      spawn({id:'village_'+i,name,msg,appearance:{hair:hair[h],shirt:shirt[s],pants:pants[p],accessory}},spots[i],i);
+    });
+  }
+  count();
+}
+function enter(data) {
+  if(!data || seen.has(data.id)) return;
+  if(preview) { preview=false; people=[]; seen.clear(); }
+  if(people.length>=config.maxPeople) people.shift();
+  if(seen.size>=config.maxPeople*2) seen.delete(seen.values().next().value);
+  spawn(data,people.length?null:[.50,.67],-1,true);
+  remember();
+}
+function advance(p,t,dt) {
+  if(p.mode==='idle' && t>=p.moveAt) {
+    // 小步散开，避免所有角色向中心聚集。
+    p.tu=clamp(p.u+random(-.148,.148),.15,.85);
+    p.tv=clamp(p.v+random(-.134,.134),.493,.855);
+    if(p.tu<.2 && p.tv>.68) p.tu=.21;
+    p.left=p.tu<p.u; p.mode='walk';
+  }
+  if(p.mode==='walk') {
+    const dx=(p.tu-p.u)*W, dy=(p.tv-p.v)*H, d=Math.hypot(dx,dy);
+    if(d<Math.max(.5,p.speed*dt)) {
+      p.u=p.tu; p.v=p.tv; p.mode='idle'; p.moveAt=t+random(2.5,7);
+    } else {
+      p.u+=dx/d*p.speed*dt/W; p.v+=dy/d*p.speed*dt/H;
+    }
+  }
+  if(p.data.msg && t>=p.talkAt) {
+    p.talkAt=t+random(10,20)*Math.max(1,people.length/14); p.until=t+4;
+  }
+}
+function drawActor(p,t,size) {
+  const x=round(p.u*W),y=round(p.v*H),age=t-p.born;
+  oval(x,y,round(10*size),2,'rgba(66,80,37,.29)');
+  const walk=p.mode==='walk', step=walk?[0,1,0,-1][floor((p.phase+t)*7)%4]:0;
+  const blink=(p.phase+t)%4.2<.14;
+  const lift=(age<.45?round(7*Math.sin(Math.PI*age/.45)):0)+(!walk && sin(t*3+p.phase)>.4?1:0);
+  const key=step+':'+p.left+':'+blink;
+  if(!p.frames.has(key)) {
+    const sprite=layer(22,32);
+    drawPerson(brush,11,32,1,p.data.appearance,step,p.left,blink);
+    p.frames.set(key,sprite); brush=ctx;
+  }
+  const h=round(32*size),w=round(22*size);
+  ctx.drawImage(p.frames.get(key),x-round(w/2),y-lift-h,w,h);
+  p.x=x*unit; p.y=(y-lift-(p.data.appearance.accessory==='sprout'?30:27)*size)*unit;
+}
+function caption(p,t,fs,occupied) {
+  const pad=round(fs*.72), line=round(fs*1.29);
+  const x=round(p.x), baseline=round(p.y-fs*.53);
+  pen.font='bold '+fs+'px "Microsoft YaHei",system-ui,sans-serif';
+  const nw=pen.measureText(p.data.name).width;
+  const nameX=clamp(x,nw/2+4,innerWidth-nw/2-4);
+  const collision=(l,r,u,b)=>occupied.some(box=>l<box.r && r>box.l && u<box.b && b>box.t);
+  const talking=p.data.msg && p.until>t;
+  if(collision(nameX-nw/2,nameX+nw/2,baseline-fs,baseline+4)) return;
+  pen.lineWidth=Math.max(3,fs*.24); pen.strokeStyle='#3a2d36'; pen.fillStyle='#fffdf1';
+  pen.strokeText(p.data.name,nameX,baseline); pen.fillText(p.data.name,nameX,baseline);
+  occupied.push({l:nameX-nw/2-3,r:nameX+nw/2+3,t:baseline-fs-2,b:baseline+4});
+  if(!talking) return;
+  const lines=[], limit=Math.min(fs*10.5,innerWidth*.68);
+  let str='';
+  for(const ch of chars(p.data.msg)) {
+    if(pen.measureText(str+ch).width>limit && str) {lines.push(str);str='';}
+    str+=ch;
+  }
+  lines.push(str);
+  const w=round(Math.max(...lines.map(s=>pen.measureText(s).width)))+pad*2;
+  const h=line*lines.length+pad, thick=Math.max(2,round(fs*.15));
+  const left=clamp(x-round(w/2),6,innerWidth-w-6),top=round(baseline-fs*2.1-h);
+  if(top<4 || collision(left,left+w,top,top+h)) return;
+  occupied.push({l:left-4,r:left+w+4,t:top-4,b:top+h+3});
+  for(const border of [true,false]) {
+    const d=border?thick:0, c=border?'#3d2c39':'#fffdf1';
+    pen.fillStyle=c;
+    pen.fillRect(left-d,top+thick,w+d*2,h-thick*2);
+    pen.fillRect(left+thick,top-d,w-thick*2,h+d*2);
+    pen.fillRect(x-thick*2-d,top+h-thick,thick*4+d*2,thick*3+d);
+    pen.fillRect(x-thick-d,top+h+thick,thick*2+d*2,thick*2+d);
+  }
+  pen.fillStyle='#382e3d';
+  lines.forEach((s,i)=>pen.fillText(s,left+w/2,top+pad*.5+line*(i+.79)));
+}
+let last=0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if(now-last<32) return;
+  const t=now/1000,dt=Math.min(.08,(now-last)/1000);
+  last=now;
+  background(t);
+  const size=people.length>85 ? .63 : people.length>40 ? .83 : 1;
+  for(const p of people) advance(p,t,dt);
+  const sorted=people.slice().sort((a,b)=>a.v-b.v);
+  for(const p of sorted) drawActor(p,t,size);
+  ctx.drawImage(front,0,0);
+  pen.clearRect(0,0,innerWidth,innerHeight);
+  const occupied=[];
+  const fs=clamp(round(6.6*unit*size),12,30);
+  // 拥挤时轮流显示名字，保证刚入场的角色优先获得发言位置。
+  const capacity=clamp(floor(W*H/3000),12,42);
+  const groups=Math.ceil(people.length/capacity);
+  for(let i=people.length-1;i>=0;i--) {
+    const p=people[i];
+    if(i%groups!==floor(t/4)%groups && !(i>=people.length-4 && t-p.born<5)
+      && !(p.until>t && t-p.born>6)) continue;
+    caption(p,t,fs,occupied);
+  }
+}
+function resize() {
+  if(!innerHeight || !innerWidth) return;
+  unit=Math.max(innerHeight/455,Math.min(innerHeight/300,innerWidth/254));
+  W=world.width=round(innerWidth/unit); H=world.height=round(innerHeight/unit);
+  ctx.imageSmoothingEnabled=false;
+  dpr=Math.min(2,devicePixelRatio||1);
+  labels.width=innerWidth*dpr; labels.height=innerHeight*dpr;
+  pen.scale(dpr,dpr); pen.textAlign='center'; pen.lineJoin='round';
+  landscape();
+}
+window.addEventListener('resize',resize);
+resize(); restore(); requestAnimationFrame(frame);
+
+// 地址相对于当前页面计算，可直接放在 GitHub Pages 的仓库子目录里。
+const joinURL=new URL('./join.html',window.location.href).href;
+$('join').href=joinURL;
+try {
+  new QRCode($('qr'),{text:joinURL,width:384,height:384,colorDark:'#201c2b',colorLight:'#ffffff',
+    correctLevel:QRCode.CorrectLevel.M});
+} catch(_) { $('qr').textContent='点击打开入场页'; }
+$('toggle').onclick=()=>{
+  const hidden=$('panel').hidden=!$('panel').hidden;
+  $('toggle').lastElementChild.textContent=hidden?'显示二维码':'隐藏二维码';
+  $('toggle').setAttribute('aria-expanded',String(!hidden));
+};
+$('full').hidden=!document.fullscreenEnabled;
+$('full').onclick=async()=>{
+  try {
+    if(document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch(_) {inform('当前浏览器不支持全屏');}
+};
+document.addEventListener('fullscreenchange',()=>{
+  const label=document.fullscreenElement?'退出全屏':'进入全屏';
+  $('full').title=label; $('full').setAttribute('aria-label',label);
+});
+function dialog(show) {
+  $('confirm').hidden=!show; $('tools').inert=show; $('panel').inert=show;
+  $(show?'no':'clear').focus();
+}
+$('clear').onclick=()=>dialog(true);
+$('no').onclick=()=>dialog(false);
+$('yes').onclick=()=>{ people=[];preview=false;remember();dialog(false); };
+window.addEventListener('keydown',e=>{if(e.key==='Escape' && !$('confirm').hidden) dialog(false);});
+function statusText(text,kind='') {
+  $('net').textContent=text; $('net').className=kind;
+}
+function listen() {
+  let client,refused=false;
+  try { client=Plaza.connect('screen'); }
+  catch(_) { statusText('未连接','error'); return; }
+  client.on('connect',()=>{
+    refused=false;
+    client.subscribe(config.topic,{qos:1},(err,granted)=>{
+      if(!client.connected) return;
+      if(err || !granted?.length || granted[0].qos>=128) statusText('订阅失败','error');
+      else statusText('已连接','online');
+    });
+  });
+  client.on('message',(topic,bytes,packet)=>{
+    if(topic!==config.topic || packet.retain || bytes.length>2048) return;
+    try { enter(validate(JSON.parse(bytes.toString()))); }
+    catch(_) { /* 忽略无效 JSON */ }
+  });
+  client.on('error',err=>{
+    refused=err.code===4 || err.code===5;
+    statusText(refused?'认证失败':'连接异常','error');
+  });
+  client.on('close',()=>{if(!refused) statusText('未连接','error');});
+  client.on('reconnect',()=>statusText('重连中'));
+}
+</script>
+<script src="./mqtt.min.js" onload="listen()" onerror="statusText('缺少依赖','error')"></script>
+</body>
+</html>

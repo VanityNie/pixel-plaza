@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#87d6ff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23392d3b' d='M0 7h16v9H0zM2 1h5v2h3V1h5v3h-2v2H9v2H7V6H4V4H2z'/%3E%3Cpath fill='%238fd747' d='M1 8h14v3H1zM3 2h3v1h1v2H5V4H3zm7 1h1V2h3v1h-1v1h-1v1h-2z'/%3E%3Cpath fill='%23d47d42' d='M1 11h14v4H1z'/%3E%3C/svg%3E">
+<title>装扮小人 · 像素广场</title>
+<style>
+  :root{--ink:#392d3b;--cream:#fff7e0;--sand:#e4b97e;--edge:#8a614c;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;color:var(--ink);background:#a9d950;font:600 16px/1.45 system-ui,"Microsoft YaHei",sans-serif;}
+  #back{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
+  main{position:relative;width:min(462px,100% - 28px);margin:auto;padding:0 0 calc(22px + env(safe-area-inset-bottom));}
+  .pixel{border:0;background:var(--cream);color:inherit;
+    box-shadow:0 -3px var(--ink),0 3px var(--ink),-3px 0 var(--ink),3px 0 var(--ink),0 6px #392d3b55,3px 3px #392d3b55,inset 0 -4px var(--sand),inset 0 3px #fffef8;}
+  header{display:flex;align-items:center;justify-content:space-between;padding:0 4px;
+    position:absolute;top:calc(20px + env(safe-area-inset-top));width:100%;z-index:1;}
+  h1{margin:0;letter-spacing:1px;font-size:24px;font-weight:900;text-shadow:0 2px #ffffff94;display:flex;align-items:center;gap:8px;}
+  button{font:inherit;cursor:pointer;touch-action:manipulation;color:inherit;padding:0;border:0;background:none;}
+  button:active:not(:disabled){transform:translateY(2px)}
+  button:disabled{cursor:wait;filter:saturate(.6)}
+  button:focus-visible{outline:3px dashed #77472b;outline-offset:4px}
+  #random{height:35px;font-size:14px;display:flex;gap:6px;align-items:center;padding:0 10px 3px;}
+  #stage{height:clamp(181px,28vh,248px);padding-top:env(safe-area-inset-top);display:flex;align-items:end;justify-content:center;}
+  #avatar{image-rendering:pixelated;height:calc(100% - 48px);max-width:100%;margin-bottom:4px;}
+  form{padding:21px 21px 22px;position:relative;}
+  .palette,.accessories{display:flex;align-items:center;gap:14px;margin-bottom:16px;}
+  .label{flex:none;font-weight:750;font-size:15px;}
+  .choices{display:flex;flex:1;justify-content:space-between;gap:4px;}
+  .swatch{position:relative;flex:1;max-width:34px;aspect-ratio:1;box-shadow:inset 0 0 0 2px #382c3b99,inset 0 5px #ffffff49,inset 0 -5px #30233529;}
+  .swatch::before{content:"";position:absolute;inset:-6px -2px;}
+  .swatch[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px;}
+  .swatch[aria-pressed=true]::after{content:"";display:block;width:13px;height:7px;border:solid white;border-width:0 0 3px 3px;
+    transform:translateY(-2px) rotate(-45deg);margin:auto;filter:drop-shadow(1px 1px #392d3b80);}
+  .accessories{margin:1px 0 17px;}
+  .chip{height:35px;padding:0 2px;font-size:14px;white-space:nowrap;flex:1;border:2px solid #c4a483;background:#fffcf0;box-shadow:inset 0 -3px #eedcbf;}
+  .chip[aria-pressed=true]{background:#ffda6a;border-color:var(--ink);box-shadow:inset 0 -3px #eea849;}
+  .details{border-top:2px dashed #e1c497;padding-top:14px;}
+  label{font-size:15px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:750;}
+  small,.counter{font-size:13px;font-weight:500;color:#826a57;}
+  .counter{font-variant-numeric:tabular-nums;}
+  input{width:100%;display:block;min-height:44px;padding:9px 11px;margin:0 0 13px;color:var(--ink);
+    font:500 16px/1.4 system-ui,sans-serif;border:2px solid #9e795d;border-radius:0;background:#fffdf5;box-shadow:inset 0 3px #f3e6d1;appearance:none;}
+  input::placeholder{color:#aa9482;}
+  input:focus{outline:0;border-color:#503341;box-shadow:inset 0 3px #f8e6b8,0 0 0 2px #ffc54f;}
+  .action{width:calc(100% - 6px);height:50px;margin:8px 3px 3px;background:#ffce49;--sand:#e48a32;
+    display:flex;align-items:center;justify-content:center;gap:9px;font-size:19px;font-weight:900;padding-bottom:3px;letter-spacing:1px;}
+  #feedback{display:block;margin:0 0 10px;color:#ae352c;font-size:14px;text-align:center;}
+  #feedback:empty{display:none;}
+  #success{text-align:center;padding:32px 22px 26px;}
+  #success h2{margin:0;font-size:24px;}
+  #success p{font-weight:500;margin:9px 0 28px;overflow-wrap:anywhere;}
+  [hidden]{display:none!important;}
+  @media(min-width:600px) and (min-height:880px){
+    main{padding-top:calc((100vh - 865px) / 2);}
+    header{top:calc((100vh - 865px) / 2 + 35px);}
+    form{padding:25px 28px 27px;}
+  }
+  @media(max-height:760px),(max-width:365px){
+    #stage{height:174px;}header{top:15px;}
+    form{padding:16px 16px 18px;}
+    .palette,.accessories{gap:12px;margin-bottom:13px;}
+    input{margin-bottom:10px;min-height:40px;padding:7px 10px;}
+    .chip{font-size:13px;height:33px;}
+    .details{padding-top:10px;}
+    .action{height:44px;}
+  }
+  @media(max-width:345px){
+    .palette,.accessories{gap:10px;}.chip{font-size:12px;}
+    .label{font-size:14px;}form{padding-left:12px;padding-right:12px;}
+    h1{font-size:20px;}
+  }
+</style>
+</head>
+<body>
+<canvas id="back" aria-hidden="true"></canvas>
+<main>
+  <header>
+    <h1><svg width="28" height="27" viewBox="0 0 28 28" aria-hidden="true" shape-rendering="crispEdges">
+      <path fill="#392d3b" d="M12 18v-4H6v-2H2V8H0V2h10v2h4v4h2V4h4V2h8v8h-2v2h-4v2h-6v4h6v2h4v6H2v-6h4v-2z"/>
+      <path fill="#86ce43" d="M2 4h8v2h2v6H6v-2H4V8H2zm14 6V8h2V6h2V4h6v6h-4v2h-6z"/>
+      <path fill="#cfff67" d="M2 4h6v2H2zm18 0h6v2h-6z"/><path fill="#c67841" d="M4 22h4v-2h12v2h4v2H4z"/>
+    </svg>装扮小人</h1>
+    <button id="random" class="pixel" type="button">
+      <svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="currentColor">
+        <path d="M2 0h14v2h2v14h-2v2H2v-2H0V2h2z"/><path fill="#fc785b" d="M2 2h14v14H2z"/><path fill="#fff8e1" d="M4 4h3v3H4zM11 4h3v3h-3zM8 8h2v2H8zM4 11h3v3H4zM11 11h3v3h-3z"/>
+      </svg>一键随机
+    </button>
+  </header>
+  <div id="stage"><canvas id="avatar" width="64" height="42" role="img" aria-label="像素小人实时预览"></canvas></div>
+  <form class="pixel" id="form" novalidate>
+    <div id="looks"></div>
+    <div class="details">
+      <label for="name"><span>昵称 <small>必填</small></span><span class="counter" id="nameCount">0 / 10</span></label>
+      <input id="name" name="name" type="text" placeholder="给小人起个名字" autocomplete="off" required enterkeyhint="next">
+      <label for="msg"><span>冒泡台词 <small>选填</small></span><span class="counter" id="msgCount">0 / 20</span></label>
+      <input id="msg" name="msg" type="text" placeholder="想对大家说些什么？" autocomplete="off" enterkeyhint="send">
+    </div>
+    <div id="feedback" role="alert"></div>
+    <button id="send" class="pixel action" type="submit"><span>加入广场</span>
+      <svg width="19" height="18" viewBox="0 0 19 18" aria-hidden="true" fill="currentColor">
+        <path d="M9 0h3v3h3v3h3v6h-3v3h-3v3H9v-4h3v-3H0V7h12V4H9z"/>
+      </svg>
+    </button>
+  </form>
+  <section class="pixel" id="success" role="status" hidden>
+    <h2>发送成功！</h2>
+    <p>抬头看看大屏，找到「<b id="sentName"></b>」吧！</p>
+    <button class="pixel action" type="button" id="again">再捏一个</button>
+  </section>
+</main>
+<script src="./config.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const {colors,accessories,chars,clean,config}=Plaza;
+const person=$('avatar').getContext('2d');
+let look={hair:colors.hair[1],shirt:colors.shirt[0],pants:colors.pants[0],accessory:'sprout'};
+
+function preview() {
+  person.imageSmoothingEnabled=false;
+  person.clearRect(0,0,64,42);
+  person.fillStyle='#48864d80'; person.fillRect(20,33,24,3);person.fillRect(23,32,18,5);
+  Plaza.drawPerson(person,32,34,1,look);
+  for(const [x,y] of [[14,16],[47,10],[51,23]]) {
+    person.fillStyle='#fcfff0';person.fillRect(x-1,y,3,1);person.fillRect(x,y-2,1,5);
+    person.fillStyle='#ffe34c';person.fillRect(x,y,1,1);
+  }
+  for(const b of $('looks').querySelectorAll('button')) {
+    b.setAttribute('aria-pressed',String(look[b.dataset.key]===b.value));
+  }
+}
+const titles={hair:'头发',shirt:'衣服',pants:'裤子',accessory:'配饰'};
+const names={
+  hair:['墨黑','栗棕','橘子','金黄','薄荷','雾蓝','葡萄','樱粉'],
+  shirt:['珊瑚红','橙黄','向日葵','草绿','青绿','天空蓝','香芋紫','桃粉'],
+  pants:['深蓝','咖啡','棕黄','橄榄绿','湖绿','牛仔蓝','紫罗兰','米白']
+};
+for(const [key,title] of Object.entries(titles)) {
+  const acc=key==='accessory';
+  const row=document.createElement('div'),label=document.createElement('span'),group=document.createElement('div');
+  row.className=acc?'accessories':'palette';
+  label.className='label'; label.textContent=title;group.className='choices';
+  group.setAttribute('role','group');group.setAttribute('aria-label',title);
+  (acc?Object.keys(accessories):colors[key]).forEach((value,i)=>{
+    const b=document.createElement('button');b.type='button';
+    b.dataset.key=key;b.value=value;b.className=acc?'chip':'swatch';
+    if(acc) b.textContent=accessories[value];
+    else {
+      b.style.backgroundColor=value;b.title=names[key][i];
+      b.setAttribute('aria-label',title+' · '+b.title);
+    }
+    b.onclick=()=>{look[key]=value;preview();};
+    group.appendChild(b);
+  });
+  row.append(label,group);$('looks').appendChild(row);
+}
+$('random').onclick=()=>{look=Plaza.randomLook();preview();};
+preview();
+
+// 手机端只绘制一次静态风景，输入框和画布不依赖 MQTT 初始化。
+function scene(){
+  const canvas=$('back'),g=canvas.getContext('2d');
+  const u=Math.max(2,Math.min(3,innerWidth/145));
+  const w=canvas.width=Math.ceil(innerWidth/u);
+  const bottom=Math.max(innerHeight,document.querySelector('main').offsetHeight);
+  const h=canvas.height=Math.ceil(bottom/u);canvas.style.height=bottom+'px';
+  const ground=Math.round(($('stage').offsetTop+$('stage').offsetHeight)/u)-14;
+  let seed=635;
+  const rng=()=>{seed=seed*16807%2147483647;return seed/2147483647;};
+  const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));};
+  function hill(x,y,a,b,c){
+    for(let i=-a;i<=a;i++){
+      const dy=Math.round(b*Math.sqrt(1-i*i/(a*a)));
+      r(x+i,y-dy,1,dy+1,c);
+    }
+  }
+  for(let y=0;y<=ground;y++) {
+    const t=y/ground;
+    r(0,y,w,1,'rgb('+Math.round(101+t*110)+','+Math.round(195+t*55)+',251)');
+  }
+  for(let x=2;x<w+30;x+=70) {
+    const y=Math.round(ground*.52+rng()*9-3);
+    for(let i=-2;i<=2;i++) hill(x+i*8,y,10,Math.round(rng()*5+12-Math.abs(i)*4),'#fffdee');
+    r(x-22,y+1,44,2,'#e4f9ff');
+  }
+  for(let x=-8;x<w+40;x+=38) hill(x,ground,36,Math.round(rng()*12+14),'#79ced3');
+  for(let x=-10;x<w+25;x+=22) hill(x,ground,24,Math.round(rng()*13+6),'#51af9d');
+  for(let x=-3;x<w+10;x+=6) {
+    const a=Math.round(rng()*5+3);
+    hill(x,ground,7,a+2,'#328e65'); hill(x,ground-2,6,a+1,'#80ca45');
+    hill(x-1,ground-4,4,Math.max(2,a-1),'#a6dc54');
+  }
+  r(0,ground,w,h,'#a9d950');r(0,ground,w,3,'#85c747');
+  for(let i=0;i<w*h/24;i++) {
+    const x=Math.round(rng()*w),y=Math.round(ground+rng()*(h-ground));
+    r(x,y,rng()*3+1,1,rng()<.5?'#93cb45':'#c1e85c');
+    if(rng()<.067) {
+      r(x,y,1,3,'#4c9f4f');r(x+1,y+1,1,1,'#58b649');
+      const c=rng()<.7?'#ffffe8':'#ff8977';
+      r(x-1,y,3,1,c);r(x,y-1,1,3,c);r(x,y,1,1,'#ffc432');
+    }
+  }
+}
+scene();window.addEventListener('resize',scene);
+for(const [key,n] of [['name',10],['msg',20]]) {
+  const field=$(key);
+  function count(e) {
+    if(e && e.isComposing) return;
+    const part=chars(field.value.slice(0,256)).slice(0,n);
+    if(part.join('')!==field.value) field.value=part.join('');
+    $(key+'Count').textContent=part.length+' / '+n;
+    $('feedback').textContent='';
+  }
+  field.addEventListener('input',count);
+  field.addEventListener('compositionend',count);
+  field.addEventListener('change',count);
+}
+$('name').onkeydown=e=>{
+  if(e.key==='Enter' && !e.isComposing) {e.preventDefault();$('msg').focus();}
+};
+
+// 只在提交时建立短连接。QoS 1 回调表示 Broker 已确认，未收到确认时不显示成功。
+function publish(data) {
+  return new Promise((resolve,reject)=>{
+    if(!window.mqtt) {reject(new Error('连接组件加载失败，请刷新重试'));return;}
+    const client=Plaza.connect('phone');
+    let done=false;
+    const timeout=setTimeout(()=>finish('发送超时，请检查网络后重试'),12000);
+    function finish(error) {
+      if(done) return;
+      done=true;clearTimeout(timeout);client.end(true);
+      if(error) reject(new Error(error)); else resolve();
+    }
+    client.on('error',()=>finish('连接失败，请检查网络或联系现场工作人员'));
+    client.on('close',()=>finish('连接中断，请重新发送'));
+    client.once('connect',()=>{
+      client.publish(config.topic,JSON.stringify(data),{qos:1,retain:false},
+        err=>finish(err?'发送失败，请稍后重试':''));
+    });
+  });
+}
+let busy=false,pending=null;
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  if(busy) return;
+  const name=clean($('name').value,10),msg=clean($('msg').value,20);
+  if(!name) { $('feedback').textContent='请先给小人起个名字';$('name').focus();return; }
+  // 同一份资料超时后重试，沿用原 ID，让大屏忽略可能的重复投递。
+  if(!pending || pending.name!==name || pending.msg!==msg ||
+      JSON.stringify(pending.appearance)!==JSON.stringify(look)) {
+    pending={id:Plaza.id(),name,msg,appearance:{...look},ts:Date.now()};
+  }
+  busy=true;
+  const start=Date.now();
+  const buttons=document.querySelectorAll('button,input');
+  for(const b of buttons) b.disabled=true;
+  $('feedback').textContent=''; $('send').firstElementChild.textContent='发送中…';
+  try {
+    await publish(pending); pending=null;
+    $('sentName').textContent=name; $('form').hidden=$('random').hidden=true;
+    $('success').hidden=false;scene();window.scrollTo(0,0);
+  } catch(err) {
+    $('feedback').textContent=err.message || '发送失败，请稍后重试';
+    scene();
+  } finally {
+    const timer=setInterval(()=>{
+      const left=Math.ceil((start+2000-Date.now())/1000);
+      if(left>0) {
+        $('send').firstElementChild.textContent=left+' 秒后重试';
+        $('again').textContent=left+' 秒后再捏一个';
+        return;
+      }
+      clearInterval(timer);
+      $('send').firstElementChild.textContent='加入广场';$('again').textContent='再捏一个';
+      for(const b of buttons) b.disabled=false;
+      busy=false;
+    },100);
+  }
+};
+$('again').onclick=()=>{
+  $('form').reset();
+  for(const key of ['name','msg']) $(key).dispatchEvent(new Event('input'));
+  $('success').hidden=true;$('form').hidden=$('random').hidden=false;
+  look=Plaza.randomLook();preview();scene();
+};
+</script>
+<script defer src="./mqtt.min.js"></script>
+</body>
+</html>
