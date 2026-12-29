@@ -3,97 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#87d6ff">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23392d3b' d='M0 7h16v9H0zM2 1h5v2h3V1h5v3h-2v2H9v2H7V6H4V4H2z'/%3E%3Cpath fill='%238fd747' d='M1 8h14v3H1zM3 2h3v1h1v2H5V4H3zm7 1h1V2h3v1h-1v1h-1v1h-2z'/%3E%3Cpath fill='%23d47d42' d='M1 11h14v4H1z'/%3E%3C/svg%3E">
-<title>装扮小人 · 像素广场</title>
-<script>
-// 尽早下载本地脚本，捏人时不建立 MQTT 连接。下载结果留给提交时检查。
-function mqttReady() {
-  return window.mqtt && typeof window.mqtt.connect==='function';
-}
-function loadMqtt(retry) {
-  return new Promise(resolve=>{
-    const script=document.createElement('script');
-    const timer=setTimeout(()=>finish('timeout'),12000);
-    function finish(result) {
-      clearTimeout(timer);
-      script.onerror=script.onload=null;
-      if(result!=='ready') script.remove();
-      resolve(result);
-    }
-    script.async=true;
-    script.onload=()=>finish(mqttReady()?'ready':'unsupported');
-    script.onerror=()=>finish('network');
-    script.src='./mqtt.min.js'+(retry?'?retry='+Date.now():'');
-    document.head.appendChild(script);
-  });
-}
-let mqttLoading=loadMqtt(false);
-</script>
+<meta name="theme-color" content="#aedff4">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%234b6949' d='M5 0h4v1h2v2h1V2h4v3h-2v1h-3V4H8V3H6z'/%3E%3Cpath fill='%23dc962d' d='M7 4h6v2h1v5h-2v2h-2v1H6v1H1v-4h1V8h2V6h3z'/%3E%3Cpath fill='%23ffdf57' d='M7 4h6v6h-2v2H9v1H5v1H1v-3h1V8h2V6h3z'/%3E%3Cpath fill='%23fffde9' d='M4 8h2V6h3v1H7v2H5v2H4z'/%3E%3C/svg%3E">
+<title>婚礼签到 · 我们的婚礼</title>
 <style>
-  :root{--ink:#392d3b;--cream:#fff7e0;--sand:#e4b97e;--edge:#8a614c;}
+  :root{--ink:#294c40;--leaf:#48745a;--paper:#fffdf1;--honey:#ffdb59;--line:#9cac8b;
+    --row:42px;--gap:13px;--pad:18px;--swatch:40px;--button:51px;--reserved:591px}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;color:var(--ink);background:#a9d950;font:600 16px/1.45 system-ui,"Microsoft YaHei",sans-serif;}
-  #back{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
-  main{position:relative;width:min(462px,100% - 28px);margin:auto;padding:0 0 calc(22px + env(safe-area-inset-bottom));}
-  .pixel{border:0;background:var(--cream);color:inherit;
-    box-shadow:0 -3px var(--ink),0 3px var(--ink),-3px 0 var(--ink),3px 0 var(--ink),0 6px #392d3b55,3px 3px #392d3b55,inset 0 -4px var(--sand),inset 0 3px #fffef8;}
-  header{display:flex;align-items:center;justify-content:space-between;padding:0 4px;
-    position:absolute;top:calc(20px + env(safe-area-inset-top));width:100%;z-index:1;}
-  h1{margin:0;letter-spacing:1px;font-size:24px;font-weight:900;text-shadow:0 2px #ffffff94;display:flex;align-items:center;gap:8px;}
-  button{font:inherit;cursor:pointer;touch-action:manipulation;color:inherit;padding:0;border:0;background:none;}
+  body{margin:0;background:#a7c77a;color:var(--ink);font:600 16px/1.4 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}
+  #back{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
+  main{position:relative;width:calc(100% - 28px);max-width:452px;margin:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  [hidden]{display:none!important}
+  header{position:absolute;top:calc(14px + env(safe-area-inset-top));z-index:1;display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 5px}
+  h1{display:flex;align-items:center;gap:6px;margin:0;font-size:22px;font-weight:900;letter-spacing:1px;text-shadow:0 2px #fffbe7}
+  .pixel{background:var(--paper);border:0;box-shadow:0 -2px var(--ink),0 2px var(--ink),-2px 0 var(--ink),2px 0 var(--ink),
+    0 5px #38543c77,inset 0 2px #fff,inset 0 -4px #ebdfb6}
+  button,input,select{color:inherit;font:inherit;padding:0;border:0;margin:0;background:none;min-width:0}
+  button,select{cursor:pointer;touch-action:manipulation}
   button:active:not(:disabled){transform:translateY(2px)}
-  button:disabled{cursor:wait;filter:saturate(.6)}
-  button:focus-visible{outline:3px dashed #77472b;outline-offset:4px}
-  #random{height:35px;font-size:14px;display:flex;gap:6px;align-items:center;padding:0 10px 3px;}
-  #stage{height:clamp(181px,28vh,248px);padding-top:env(safe-area-inset-top);display:flex;align-items:end;justify-content:center;}
-  #avatar{image-rendering:pixelated;height:calc(100% - 48px);max-width:100%;margin-bottom:4px;}
-  form{padding:21px 21px 22px;position:relative;}
-  .palette,.accessories{display:flex;align-items:center;gap:14px;margin-bottom:16px;}
-  .label{flex:none;font-weight:750;font-size:15px;}
-  .choices{display:flex;flex:1;justify-content:space-between;gap:4px;}
-  .swatch{position:relative;flex:1;max-width:34px;aspect-ratio:1;box-shadow:inset 0 0 0 2px #382c3b99,inset 0 5px #ffffff49,inset 0 -5px #30233529;}
-  .swatch::before{content:"";position:absolute;inset:-6px -2px;}
-  .swatch[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px;}
-  .swatch[aria-pressed=true]::after{content:"";display:block;width:13px;height:7px;border:solid white;border-width:0 0 3px 3px;
-    transform:translateY(-2px) rotate(-45deg);margin:auto;filter:drop-shadow(1px 1px #392d3b80);}
-  .accessories{margin:1px 0 17px;}
-  .chip{height:35px;padding:0 2px;font-size:14px;white-space:nowrap;flex:1;border:2px solid #c4a483;background:#fffcf0;box-shadow:inset 0 -3px #eedcbf;}
-  .chip[aria-pressed=true]{background:#ffda6a;border-color:var(--ink);box-shadow:inset 0 -3px #eea849;}
-  .details{border-top:2px dashed #e1c497;padding-top:14px;}
-  label{font-size:15px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:750;}
-  small,.counter{font-size:13px;font-weight:500;color:#826a57;}
-  .counter{font-variant-numeric:tabular-nums;}
-  input{width:100%;display:block;min-height:44px;padding:9px 11px;margin:0 0 13px;color:var(--ink);
-    font:500 16px/1.4 system-ui,sans-serif;border:2px solid #9e795d;border-radius:0;background:#fffdf5;box-shadow:inset 0 3px #f3e6d1;appearance:none;}
-  input::placeholder{color:#aa9482;}
-  input:focus{outline:0;border-color:#503341;box-shadow:inset 0 3px #f8e6b8,0 0 0 2px #ffc54f;}
-  .action{width:calc(100% - 6px);height:50px;margin:8px 3px 3px;background:#ffce49;--sand:#e48a32;
-    display:flex;align-items:center;justify-content:center;gap:9px;font-size:19px;font-weight:900;padding-bottom:3px;letter-spacing:1px;}
-  #feedback{display:block;margin:0 0 10px;color:#ae352c;font-size:14px;text-align:center;}
-  #feedback:empty{display:none;}
-  #success{text-align:center;padding:32px 22px 26px;}
-  #success h2{margin:0;font-size:24px;}
-  #success p{font-weight:500;margin:9px 0 28px;overflow-wrap:anywhere;}
-  [hidden]{display:none!important;}
-  @media(min-width:600px) and (min-height:880px){
-    main{padding-top:calc((100vh - 865px) / 2);}
-    header{top:calc((100vh - 865px) / 2 + 35px);}
-    form{padding:25px 28px 27px;}
+  button:disabled,select:disabled{cursor:wait}
+  button:focus-visible,select:focus-visible{outline:3px solid #ac6516;outline-offset:3px}
+  #random{height:38px;padding:0 10px 3px;display:flex;align-items:center;gap:6px;font-size:15px}
+  #stage{height:clamp(188px,100vh - var(--reserved),320px);
+    height:clamp(188px,100svh - var(--reserved) - env(safe-area-inset-bottom),320px);
+    padding-top:env(safe-area-inset-top);display:flex;align-items:flex-end;justify-content:center}
+  #avatar{height:calc(100% - 53px);max-width:55%;object-fit:contain;image-rendering:pixelated;margin-bottom:6px}
+  form{padding:var(--pad) var(--pad) calc(var(--pad) + 2px)}
+  #styles{display:flex;gap:10px;margin-bottom:8px}
+  #styles label{flex:1;position:relative;min-width:0;display:flex;flex-direction:column;gap:5px}
+  label,.label{font-size:15px;font-weight:750}
+  #styles label::after{content:"";position:absolute;bottom:calc(var(--row)/2 - 3px);right:11px;width:10px;height:6px;background:currentColor;
+    clip-path:polygon(0 0,100% 0,100% 33%,80% 33%,80% 66%,60% 66%,60% 100%,40% 100%,40% 66%,20% 66%,20% 33%,0 33%);pointer-events:none}
+  input,select,.side{width:100%;height:var(--row);font-size:16px;border:1.5px solid var(--line);border-radius:6px;background:#fffef8;
+    -webkit-appearance:none;appearance:none}
+  select{padding:0 23px 1px 11px;color:#29523f;background:#f0f5e2;box-shadow:inset 0 -3px #dbe6c9}
+  .row{display:flex;align-items:center;gap:10px}
+  .row>label,.label{flex:none;width:2.15em}
+  .choices{display:flex;align-items:center;justify-content:space-between;flex:1;gap:5px}
+  .palette{min-height:var(--swatch)}
+  .swatch{position:relative;flex:1;max-width:34px;aspect-ratio:1;border-radius:5px;
+    box-shadow:inset 0 0 0 1.5px #342c3c66,inset 0 5px #ffffff42,inset 0 -5px #37263821}
+  .swatch::before{content:"";position:absolute;inset:-4px -2px}
+  .swatch[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+  .swatch[aria-pressed=true]::after{content:"";display:block;width:12px;height:6px;border:solid var(--tick,white);border-width:0 0 3px 3px;
+    transform:translateY(-2px) rotate(-45deg);margin:auto;filter:drop-shadow(0 1px 1px #392d3baa)}
+  .details{border-top:2px dashed #dfd9af;margin-top:var(--gap);padding-top:var(--gap);display:grid;gap:var(--gap)}
+  .entry{position:relative;flex:1;min-width:0}
+  input{display:block;font-weight:500;padding:0 47px 0 10px;box-shadow:inset 0 2px #f0eedc}
+  input::placeholder{color:#78816e}
+  input:focus{outline:0;border-color:var(--leaf);box-shadow:0 0 0 2px #ffd35c}
+  .counter{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:500;
+    font-variant-numeric:tabular-nums;color:#65735e;pointer-events:none}
+  .side,.wish{font-size:15px;white-space:nowrap;flex:1}
+  .side[aria-pressed=true]{background:var(--leaf);color:white;border-color:#31533d;box-shadow:inset 0 -3px #365e45}
+  #wishes{display:flex;gap:6px;margin-top:9px}
+  .wish{background:#fff7d8;border:1px solid #e1ca81;border-radius:22px;font-size:14px;color:#765020;height:37px}
+  .wish[aria-pressed=true]{background:#ffe37c;color:#533e18;border-color:#926f22}
+  .note{margin:var(--gap) 0;font-size:14px;font-weight:500;text-align:center;color:#566851}
+  .action{width:calc(100% - 4px);height:var(--button);margin:2px 2px 3px;background:var(--honey);color:#493911;
+    display:flex;align-items:center;justify-content:center;gap:10px;font-size:19px;font-weight:850;padding-bottom:4px;letter-spacing:1px;
+    box-shadow:0 -2px var(--ink),0 2px var(--ink),-2px 0 var(--ink),2px 0 var(--ink),0 5px #3653386b,inset 0 3px #fff0a4,inset 0 -5px #e8a83c}
+  .action:disabled{font-size:16px;letter-spacing:0;filter:saturate(.65)}
+  .action:disabled svg{display:none}
+  #feedback{margin:0 0 10px;color:#ac3925;font-size:14px;text-align:center}
+  #feedback:empty{display:none}
+  #success{text-align:center;padding:28px 21px 24px}
+  #success h2{font-size:24px;margin:0 0 10px;overflow-wrap:anywhere}
+  #success p{font-weight:500;margin:7px 0}
+  #success .note{margin-bottom:24px}
+  @supports not (aspect-ratio:1){.swatch{height:27px}}
+  @media(min-height:870px){
+    :root{--row:46px;--swatch:44px;--gap:15px;--pad:21px;--reserved:640px}
   }
-  @media(max-height:760px),(max-width:365px){
-    #stage{height:174px;}header{top:15px;}
-    form{padding:16px 16px 18px;}
-    .palette,.accessories{gap:12px;margin-bottom:13px;}
-    input{margin-bottom:10px;min-height:40px;padding:7px 10px;}
-    .chip{font-size:13px;height:33px;}
-    .details{padding-top:10px;}
-    .action{height:44px;}
+  @media(max-height:790px){
+    :root{--row:40px;--gap:11px;--pad:15px;--swatch:38px;--button:47px;--reserved:545px}
   }
-  @media(max-width:345px){
-    .palette,.accessories{gap:10px;}.chip{font-size:12px;}
-    .label{font-size:14px;}form{padding-left:12px;padding-right:12px;}
-    h1{font-size:20px;}
+  @media(max-height:730px){
+    :root{--row:37px;--gap:9px;--pad:13px;--swatch:36px;--button:44px;--reserved:500px}
+    #stage{height:clamp(159px,100vh - var(--reserved),225px);height:clamp(159px,100svh - var(--reserved) - env(safe-area-inset-bottom),225px)}
+    #avatar{height:calc(100% - 43px);margin-bottom:3px}header{top:calc(10px + env(safe-area-inset-top))}
+    h1{font-size:20px;gap:5px}h1 svg{width:27px}
+    #styles{margin-bottom:6px}#styles label{gap:3px}
+    #wishes{margin-top:7px}.wish{height:33px}
+    .swatch{max-width:29px}
+  }
+  @media(max-width:365px){
+    :root{--pad:12px}h1{font-size:20px;gap:4px}h1 svg{width:26px}
+    #random{font-size:14px;padding:0 8px 3px}
+    #styles{gap:7px}select{padding-left:7px}
+    #styles label::after{right:8px}
+    .row{gap:5px}.side,.note{font-size:13px}.wish{font-size:13px}#wishes{gap:4px}
+    input{padding-left:7px;padding-right:40px}.counter{right:6px}
+  }
+  @media(max-width:335px){
+    h1{font-size:19px;letter-spacing:0}
+    header{top:calc(7px + env(safe-area-inset-top))}
   }
 </style>
 </head>
@@ -101,234 +105,343 @@ let mqttLoading=loadMqtt(false);
 <canvas id="back" aria-hidden="true"></canvas>
 <main>
   <header>
-    <h1><svg width="28" height="27" viewBox="0 0 28 28" aria-hidden="true" shape-rendering="crispEdges">
-      <path fill="#392d3b" d="M12 18v-4H6v-2H2V8H0V2h10v2h4v4h2V4h4V2h8v8h-2v2h-4v2h-6v4h6v2h4v6H2v-6h4v-2z"/>
-      <path fill="#86ce43" d="M2 4h8v2h2v6H6v-2H4V8H2zm14 6V8h2V6h2V4h6v6h-4v2h-6z"/>
-      <path fill="#cfff67" d="M2 4h6v2H2zm18 0h6v2h-6z"/><path fill="#c67841" d="M4 22h4v-2h12v2h4v2H4z"/>
-    </svg>装扮小人</h1>
+    <h1><svg width="33" height="30" viewBox="0 0 22 20" aria-hidden="true" shape-rendering="crispEdges">
+      <g stroke="#996323" stroke-width="3" fill="none">
+        <path id="rings" d="M3 9H5V7H10V9H12V15H10V17H5V15H3Z M10 9H12V7H17V9H19V15H17V17H12V15H10Z"/>
+      </g>
+      <use href="#rings" stroke="#ffdc59" stroke-width="1.8" fill="none"/>
+      <path fill="#e4725c" d="M7 1h3v1h2V1h3v3h-1v1h-2v1h-2V5H8V4H7z"/>
+      <path fill="#fffce6" d="M2 11h3v2H2zM5 6h3v2H5zM15 6h2v2h-2z"/>
+    </svg>婚礼签到</h1>
     <button id="random" class="pixel" type="button">
-      <svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true" fill="currentColor">
-        <path d="M2 0h14v2h2v14h-2v2H2v-2H0V2h2z"/><path fill="#fc785b" d="M2 2h14v14H2z"/><path fill="#fff8e1" d="M4 4h3v3H4zM11 4h3v3h-3zM8 8h2v2H8zM4 11h3v3H4zM11 11h3v3h-3z"/>
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="currentColor">
+        <path d="M2 0h14v2h2v14h-2v2H2v-2H0V2h2z"/><path fill="#ee8859" d="M2 2h14v14H2z"/>
+        <path fill="#fffcec" d="M4 4h3v3H4zM11 4h3v3h-3zM8 8h2v2H8zM4 11h3v3H4zM11 11h3v3h-3z"/>
       </svg>一键随机
     </button>
   </header>
-  <div id="stage"><canvas id="avatar" width="64" height="42" role="img" aria-label="像素小人实时预览"></canvas></div>
+  <div id="stage"><canvas id="avatar" width="38" height="39" role="img" aria-label="像素小人实时预览"></canvas></div>
   <form class="pixel" id="form" novalidate>
-    <div id="looks"></div>
-    <div class="details">
-      <label for="name"><span>昵称 <small>必填</small></span><span class="counter" id="nameCount">0 / 10</span></label>
-      <input id="name" name="name" type="text" placeholder="给小人起个名字" autocomplete="off" required enterkeyhint="next">
-      <label for="msg"><span>冒泡台词 <small>选填</small></span><span class="counter" id="msgCount">0 / 20</span></label>
-      <input id="msg" name="msg" type="text" placeholder="想对大家说些什么？" autocomplete="off" enterkeyhint="send">
+    <div id="looks">
+      <div id="styles">
+        <label>发型<select id="hairstyle" data-key="hairstyle"></select></label>
+        <label>服装<select id="outfit" data-key="outfit"></select></label>
+        <label>配饰<select id="accessory" data-key="accessory"></select></label>
+      </div>
     </div>
+    <div class="details">
+      <div class="row">
+        <label for="name">名字</label>
+        <div class="entry">
+          <input id="name" name="name" type="text" placeholder="姓名或昵称（必填）" autocomplete="off" required enterkeyhint="next">
+          <span class="counter" id="nameCount">0/10</span>
+        </div>
+      </div>
+      <div class="row">
+        <span class="label">阵营</span>
+        <div id="sides" class="choices" role="group" aria-label="亲友阵营"></div>
+      </div>
+      <div class="row">
+        <label for="msg">祝福</label>
+        <div class="entry">
+          <input id="msg" name="msg" type="text" placeholder="给新人捎句话（选填）" autocomplete="off" enterkeyhint="send">
+          <span class="counter" id="msgCount">0/20</span>
+        </div>
+      </div>
+    </div>
+    <div id="wishes" role="group" aria-label="快捷祝福"></div>
+    <p class="note">每个名字限签一次，同名只保留第一份。</p>
     <div id="feedback" role="alert"></div>
-    <button id="send" class="pixel action" type="submit" disabled><span aria-live="polite">加入广场</span>
-      <svg width="19" height="18" viewBox="0 0 19 18" aria-hidden="true" fill="currentColor">
-        <path d="M9 0h3v3h3v3h3v6h-3v3h-3v3H9v-4h3v-3H0V7h12V4H9z"/>
+    <button id="send" class="pixel action" type="submit" disabled>
+      <span aria-live="polite">发送签到</span>
+      <svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true" shape-rendering="crispEdges">
+        <path fill="currentColor" d="M2 2h20v2h2v14H0V4h2z"/>
+        <path fill="#fffdf0" d="M2 4h20v12H2z"/>
+        <path fill="#d5ad63" d="M2 5h3v2h3v2h8V7h3V5h3v2h-2v2h-3v2H7V9H4V7H2z"/>
+        <path fill="#e46a4b" d="M7 8h4v2h2V8h4v4h-2v2h-2v1h-2v-1H9v-2H7z"/>
       </svg>
     </button>
   </form>
   <section class="pixel" id="success" role="status" hidden>
-    <h2>发送成功！</h2>
-    <p>抬头看看大屏，找到「<b id="sentName"></b>」吧！</p>
-    <button class="pixel action" type="button" id="again">再捏一个</button>
+    <h2>「<b id="sentName"></b>」的签到已发送</h2>
+    <p>抬头看看，能在大屏上找到自己吗？</p>
+    <p class="note">同名只保留第一份，签到结果以现场大屏为准。</p>
+    <button class="pixel action" type="button" id="again">替家人签到</button>
   </section>
 </main>
-<script src="./config.js"></script>
+<script src="./config.js?v=lemon1"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const {colors,accessories,chars,clean,config}=Plaza;
-const person=$('avatar').getContext('2d');
-let look={hair:colors.hair[1],shirt:colors.shirt[0],pants:colors.pants[0],accessory:'sprout'};
-
-function preview() {
-  person.imageSmoothingEnabled=false;
-  person.clearRect(0,0,64,42);
-  person.fillStyle='#48864d80'; person.fillRect(20,33,24,3);person.fillRect(23,32,18,5);
-  Plaza.drawPerson(person,32,34,1,look);
-  for(const [x,y] of [[14,16],[47,10],[51,23]]) {
-    person.fillStyle='#fcfff0';person.fillRect(x-1,y,3,1);person.fillRect(x,y-2,1,5);
-    person.fillStyle='#ffe34c';person.fillRect(x,y,1,1);
-  }
-  for(const b of $('looks').querySelectorAll('button')) {
-    b.setAttribute('aria-pressed',String(look[b.dataset.key]===b.value));
-  }
-}
-const titles={hair:'头发',shirt:'衣服',pants:'裤子',accessory:'配饰'};
-const names={
-  hair:['墨黑','栗棕','橘子','金黄','薄荷','雾蓝','葡萄','樱粉'],
-  shirt:['珊瑚红','橙黄','向日葵','草绿','青绿','天空蓝','香芋紫','桃粉'],
-  pants:['深蓝','咖啡','棕黄','橄榄绿','湖绿','牛仔蓝','紫罗兰','米白']
-};
-for(const [key,title] of Object.entries(titles)) {
-  const acc=key==='accessory';
-  const row=document.createElement('div'),label=document.createElement('span'),group=document.createElement('div');
-  row.className=acc?'accessories':'palette';
-  label.className='label'; label.textContent=title;group.className='choices';
-  group.setAttribute('role','group');group.setAttribute('aria-label',title);
-  (acc?Object.keys(accessories):colors[key]).forEach((value,i)=>{
-    const b=document.createElement('button');b.type='button';
-    b.dataset.key=key;b.value=value;b.className=acc?'chip':'swatch';
-    if(acc) b.textContent=accessories[value];
-    else {
-      b.style.backgroundColor=value;b.title=names[key][i];
-      b.setAttribute('aria-label',title+' · '+b.title);
-    }
-    b.onclick=()=>{look[key]=value;preview();};
-    group.appendChild(b);
-  });
-  row.append(label,group);$('looks').appendChild(row);
-}
-$('random').onclick=()=>{look=Plaza.randomLook();preview();};
-preview();
-
-// 手机端只绘制一次静态风景，输入框和画布不依赖 MQTT 初始化。
-function scene(){
-  const canvas=$('back'),g=canvas.getContext('2d');
-  const u=Math.max(2,Math.min(3,innerWidth/145));
-  const w=canvas.width=Math.ceil(innerWidth/u);
-  const bottom=Math.max(innerHeight,document.querySelector('main').offsetHeight);
-  const h=canvas.height=Math.ceil(bottom/u);canvas.style.height=bottom+'px';
-  const ground=Math.round(($('stage').offsetTop+$('stage').offsetHeight)/u)-14;
-  let seed=635;
-  const rng=()=>{seed=seed*16807%2147483647;return seed/2147483647;};
-  const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));};
+// 背景与角色分开绘制。捏人、输入和发送时不持续占用手机的动画帧。
+function scene() {
+  const canvas=$('back'),g=canvas.getContext('2d'),stage=$('stage');
+  const width=document.documentElement.clientWidth,u=Math.min(3.5,width/144);
+  const height=Math.max(innerHeight,document.querySelector('main').offsetHeight);
+  const w=canvas.width=Math.ceil(width/u),h=canvas.height=Math.ceil(height/u);
+  canvas.style.height=height+'px';
+  const cx=Math.floor(w/2),base=Math.round(stage.offsetHeight/u);
+  const grass=base-12,lake=grass-16,sky='#addff4',white='#fffef1',gold='#edb640';
+  let seed=915;
+  function rng(){seed=seed*16807%2147483647;return seed/2147483647}
+  function r(x,y,a,b,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(a),Math.round(b))}
   function hill(x,y,a,b,c){
     for(let i=-a;i<=a;i++){
-      const dy=Math.round(b*Math.sqrt(1-i*i/(a*a)));
-      r(x+i,y-dy,1,dy+1,c);
+      const n=Math.round(b*Math.sqrt(1-i*i/(a*a)));
+      r(x+i,y-n,1,n+1,c);
     }
   }
-  for(let y=0;y<=ground;y++) {
-    const t=y/ground;
-    r(0,y,w,1,'rgb('+Math.round(101+t*110)+','+Math.round(195+t*55)+',251)');
+  function flower(x,y){
+    r(x-2,y,5,2,'#d5dcb3');r(x-1,y-2,3,5,white);r(x-2,y-1,5,2,white);r(x,y,1,1,gold);
   }
-  for(let x=2;x<w+30;x+=70) {
-    const y=Math.round(ground*.52+rng()*9-3);
-    for(let i=-2;i<=2;i++) hill(x+i*8,y,10,Math.round(rng()*5+12-Math.abs(i)*4),'#fffdee');
-    r(x-22,y+1,44,2,'#e4f9ff');
+  function lemon(x,y){
+    r(x-3,y-2,6,4,'#d8962a');r(x-2,y-3,4,6,'#edb62d');r(x-3,y-2,5,3,'#ffdd45');r(x-2,y-3,4,5,'#ffdd45');
+    r(x-2,y-1,1,1,white);r(x-1,y-2,2,1,white);r(x+1,y-4,4,2,'#52784e');r(x+3,y-5,3,2,'#70a061');
   }
-  for(let x=-8;x<w+40;x+=38) hill(x,ground,36,Math.round(rng()*12+14),'#79ced3');
-  for(let x=-10;x<w+25;x+=22) hill(x,ground,24,Math.round(rng()*13+6),'#51af9d');
-  for(let x=-3;x<w+10;x+=6) {
-    const a=Math.round(rng()*5+3);
-    hill(x,ground,7,a+2,'#328e65'); hill(x,ground-2,6,a+1,'#80ca45');
-    hill(x-1,ground-4,4,Math.max(2,a-1),'#a6dc54');
+  const light=g.createLinearGradient(0,0,0,lake);
+  light.addColorStop(0,sky);light.addColorStop(.7,'#e0f5f5');light.addColorStop(1,'#fff1c4');
+  r(0,0,w,lake,light);
+  for(let x=-5;x<w+30;x+=65){
+    const y=Math.round(lake*.53+rng()*7-4);
+    for(let i=-2;i<=2;i++) hill(x+i*7,y,10,Math.round(rng()*4+10-Math.abs(i)*4),white);
+    r(x-18,y+2,36,1,white);
   }
-  r(0,ground,w,h,'#a9d950');r(0,ground,w,3,'#85c747');
-  for(let i=0;i<w*h/24;i++) {
-    const x=Math.round(rng()*w),y=Math.round(ground+rng()*(h-ground));
-    r(x,y,rng()*3+1,1,rng()<.5?'#93cb45':'#c1e85c');
-    if(rng()<.067) {
-      r(x,y,1,3,'#4c9f4f');r(x+1,y+1,1,1,'#58b649');
-      const c=rng()<.7?'#ffffe8':'#ff8977';
-      r(x-1,y,3,1,c);r(x,y-1,1,3,c);r(x,y,1,1,'#ffc432');
+  for(let x=-10;x<w+20;x+=33) hill(x,lake,31,Math.round(rng()*8+7),'#99cbbd');
+  for(let x=-8;x<w+10;x+=11) hill(x,lake,10,Math.round(rng()*6+2),'#72ac92');
+  r(0,lake,w,2,'#c7d794');r(0,lake+2,w,17,'#84cfd5');
+  r(0,lake+2,w,1,'#dcf4dc');r(0,lake+3,w,3,'#a4dfdd');
+  for(let i=0;i<w*.9;i++)r(rng()*w,lake+3+rng()*12,rng()*7+1,1,rng()<.5?'#67bdbf':'#f1fbe2');
+  r(0,grass,w,h-grass,'#a9cb79');r(0,grass,w,3,'#c1da81');
+  for(let i=0;i<w*(h-grass)/23;i++){
+    const x=Math.round(rng()*w),y=Math.round(grass+rng()*(h-grass));
+    r(x,y,1+rng()*3,1,rng()<.5?'#93bb6e':'#c5db87');
+    if(rng()<.05){r(x,y,1,3,'#568c5b');r(x-1,y,3,1,white);r(x,y-1,1,3,white);r(x,y,1,1,gold)}
+  }
+  // 白纱拱门和两侧的花束。拱顶、柱脚的位置随人物预览高度变化。
+  const top=parseFloat(getComputedStyle(stage).paddingTop)/u;
+  const radius=Math.min(36,Math.round((base-top)*.39)),peak=Math.round(top+(base-top)*.13),foot=base-5;
+  for(let i=grass;i<base;i++)r(cx-10-(i-grass),i,21+2*(i-grass),1,i%3?'#f7e8ae':'#fbeec1');
+  function bouquet(x,y){
+    for(let i=0;i<18;i++){
+      const a=Math.round(rng()*16-8),b=Math.round(rng()*8-4);
+      const c=['#427653','#649553','#8eb45e'][i%3];
+      r(x+a,y+b,4,3,c);r(x+a+Math.sign(a),y+b-1,3,2,c);
+    }
+    flower(x-5,y-1);flower(x+6,y+1);flower(x-1,y+3);lemon(x+1,y-2);
+  }
+  for(const dir of [-1,1]){
+    const x=cx+dir*radius;
+    for(let dx=0;dx<=radius;dx++){
+      const y=peak+Math.round(radius*.67*(1-Math.sqrt(1-(dx/radius)**1.45)));
+      r(cx+dir*dx,y,1,8,'#d5b367');r(cx+dir*dx,y+1,1,6,white);
+      if(dx>radius*.36)r(cx+dir*dx,y+4,1,1,'#f1e7ca');
+    }
+    const start=peak+Math.round(radius*.55);
+    for(let y=start;y<foot;y++){
+      const t=(y-start)/(foot-start),mid=x+dir*Math.round(Math.sin(t*3)*4);
+      const d=2+Math.round(Math.abs(t-.65)*9);
+      r(mid-d,y,2*d+1,1,'#dbd9ba');r(mid-d+1,y,2*d-1,1,white);r(mid+dir,y,1,1,'#efe8cd');
+      if(Math.abs(t-.65)<.038)r(mid-d-1,y,2*d+3,1,gold);
+    }
+    bouquet(x-dir*3,start+1);
+    for(let dx=0;dx<w/2-radius+12;dx+=5){
+      const y=foot-Math.round(3+rng()*8),px=x+dir*(dx+3);
+      hill(px,y,7,5,'#527e4e');r(px-5,y+1,11,foot-y,'#65924f');
+      hill(px,y-2,6,4,'#93b858');
+      if(rng()<.68)flower(px,y-3);
+    }
+    bouquet(x,foot-3);bouquet(x+dir*21,foot-5);
+    for(const [dx,y] of [[.5,.41],[.61,.67],[.42,.77]]){
+      const a=cx+dir*Math.round(radius*dx),b=Math.round(base*y)+dir*2;
+      r(a-2,b,5,1,white);r(a,b-3,1,7,white);r(a,b,1,1,'#ffe17d');
     }
   }
-}
-scene();window.addEventListener('resize',scene);
-for(const [key,n] of [['name',10],['msg',20]]) {
-  const field=$(key);
-  function count(e) {
-    if(e && e.isComposing) return;
-    const part=chars(field.value.slice(0,256)).slice(0,n);
-    if(part.join('')!==field.value) field.value=part.join('');
-    $(key+'Count').textContent=part.length+' / '+n;
-    $('feedback').textContent='';
+  for(const dir of [-1,1]){
+    for(let i=0;i<8;i++)r(cx+dir*(i+3),peak+2+Math.floor(i/2),1,3,i%3?'#92b366':'#568856');
+    flower(cx+dir*6,peak+4);
   }
-  field.addEventListener('input',count);
-  field.addEventListener('compositionend',count);
-  field.addEventListener('change',count);
+  r(cx-3,peak+1,3,3,'#ed8a72');r(cx+1,peak+1,3,3,'#ed8a72');
+  r(cx-2,peak+2,5,3,'#ed8a72');r(cx-1,peak+5,3,1,'#ed8a72');r(cx,peak+6,1,1,'#ed8a72');
 }
-$('name').onkeydown=e=>{
-  if(e.key==='Enter' && !e.isComposing) {e.preventDefault();$('msg').focus();}
-};
+window.addEventListener('resize',scene);
 
-// 用户可以在脚本下载期间点提交。等待同一份下载，失败后仅重试脚本，不重复发消息。
-async function ensureMqtt() {
-  if(mqttReady()) return;
-  const label=$('send').firstElementChild;
-  label.textContent='正在加载连接组件…';
-  await mqttLoading;
-  if(mqttReady()) return;
-  if(navigator.onLine===false) throw new Error('手机已离线，请联网后再点加入广场');
-  label.textContent='正在重新加载…';
-  mqttLoading=loadMqtt(true);
-  const result=await mqttLoading;
-  if(mqttReady()) return;
-  if(result==='unsupported') throw new Error('连接组件无法运行，请用手机系统浏览器打开');
-  if(result==='timeout') throw new Error('下载连接组件超时，请切换网络后再点加入广场');
-  throw new Error('未能下载连接组件，请切换网络后再点加入广场');
-}
-
-// 只在提交时建立短连接。QoS 1 回调表示 Broker 已确认，未收到确认时不显示成功。
-function publish(data) {
-  return new Promise((resolve,reject)=>{
-    const client=Plaza.connect('phone');
-    let done=false;
-    const timeout=setTimeout(()=>finish('发送超时，请检查网络后重试'),12000);
-    function finish(error) {
-      if(done) return;
-      done=true;clearTimeout(timeout);client.end(true);
-      if(error) reject(new Error(error)); else resolve();
-    }
-    client.on('error',()=>finish('连接失败，请检查网络或联系现场工作人员'));
-    client.on('close',()=>finish('连接中断，请重新发送'));
-    client.once('connect',()=>{
-      client.publish(config.topic,JSON.stringify(data),{qos:1,retain:false},
-        err=>finish(err?'发送失败，请稍后重试':''));
+let look,side='both',busy=false,pending=null;
+if(!window.Plaza || !Plaza.sendJoin || !Plaza.hairstyles){
+  for(const el of document.querySelectorAll('#random,#looks,.details,#wishes,#form .note'))el.hidden=true;
+  $('feedback').textContent='装扮加载失败，请检查网络后刷新页面。';
+  $('send').disabled=false;
+  $('send').firstElementChild.textContent='重新加载';
+  $('form').onsubmit=e=>{e.preventDefault();location.reload()};
+  scene();
+} else {
+  const {colors,hairstyles,outfits,accessories,sides,chars,clean,config}=Plaza;
+  const person=$('avatar').getContext('2d');
+  look={hair:colors.hair[1],shirt:colors.shirt[3],pants:colors.pants[0],hairstyle:'short',outfit:'overalls',accessory:'lemon'};
+  const styles={hairstyle:hairstyles,outfit:outfits,accessory:accessories};
+  const palettes={
+    hair:['发色','墨黑','栗棕','焦糖','麦金','松绿','雾蓝','浅紫','玫粉'],
+    shirt:['上装','奶白','珊瑚红','杏橙','柠檬黄','草绿','青绿','天空蓝','桃粉'],
+    pants:['下装','深蓝','咖啡','棕黄','橄榄绿','湖绿','牛仔蓝','紫罗兰','米白']
+  };
+  function preview(){
+    person.clearRect(0,0,38,39);
+    person.fillStyle='#8057324d';person.fillRect(10,35,18,2);person.fillRect(12,37,14,1);
+    Plaza.drawPerson(person,19,36,1,look,0,false,false);
+    for(const key of Object.keys(styles)) $(key).value=look[key];
+    for(const b of $('looks').querySelectorAll('button')) b.setAttribute('aria-pressed',String(look[b.dataset.key]===b.value));
+    $('avatar').setAttribute('aria-label','实时预览，'+[hairstyles[look.hairstyle],outfits[look.outfit],accessories[look.accessory]+'配饰'].join('，'));
+  }
+  function choice(group,css,value,text,action){
+    const b=document.createElement('button');
+    b.type='button';b.className=css;b.value=value;b.textContent=text;
+    b.onclick=()=>action(value);
+    group.appendChild(b);
+    return b;
+  }
+  for(const [key,options] of Object.entries(styles)){
+    for(const [value,title] of Object.entries(options)) $(key).add(new Option(title,value));
+    $(key).onchange=()=>{look[key]=$(key).value;preview()};
+  }
+  for(const [key,[title,...names]] of Object.entries(palettes)){
+    const row=document.createElement('div'),label=document.createElement('span'),group=document.createElement('div');
+    row.className='row palette';label.className='label';label.textContent=title;group.className='choices';
+    group.setAttribute('role','group');group.setAttribute('aria-label',title);
+    colors[key].forEach((value,i)=>{
+      const b=choice(group,'swatch',value,'',color=>{look[key]=color;preview()});
+      b.dataset.key=key;b.style.backgroundColor=value;b.title=names[i];b.setAttribute('aria-label',title+' · '+names[i]);
+      const [r,g,blue]=value.slice(1).match(/../g).map(v=>parseInt(v,16));
+      if(r*.3+g*.59+blue*.11>175)b.style.setProperty('--tick','var(--ink)');
     });
-  });
-}
-let busy=false,pending=null;
-$('form').onsubmit=async e=>{
-  e.preventDefault();
-  if(busy) return;
-  const name=clean($('name').value,10),msg=clean($('msg').value,20);
-  if(!name) { $('feedback').textContent='请先给小人起个名字';$('name').focus();return; }
-  // 同一份资料超时后重试，沿用原 ID，让大屏忽略可能的重复投递。
-  if(!pending || pending.name!==name || pending.msg!==msg ||
-      JSON.stringify(pending.appearance)!==JSON.stringify(look)) {
-    pending={id:Plaza.id(),name,msg,appearance:{...look},ts:Date.now()};
+    row.append(label,group);$('looks').appendChild(row);
   }
-  busy=true;
-  const start=Date.now();
-  const buttons=document.querySelectorAll('button,input');
-  for(const b of buttons) b.disabled=true;
-  $('feedback').textContent='';
-  try {
-    await ensureMqtt();
-    $('send').firstElementChild.textContent='发送中…';
-    await publish(pending); pending=null;
-    $('sentName').textContent=name; $('form').hidden=$('random').hidden=true;
-    $('success').hidden=false;scene();window.scrollTo(0,0);
-  } catch(err) {
-    $('feedback').textContent=err.message || '发送失败，请稍后重试';
-    scene();
-  } finally {
-    function updateCooldown() {
-      const left=Math.ceil((start+2000-Date.now())/1000);
-      if(left>0) {
-        $('send').firstElementChild.textContent=left+' 秒后重试';
-        $('again').textContent=left+' 秒后再捏一个';
-        setTimeout(updateCooldown,200);
-        return;
-      }
-      $('send').firstElementChild.textContent='加入广场';$('again').textContent='再捏一个';
-      for(const b of buttons) b.disabled=false;
-      busy=false;
+  $('random').onclick=()=>{look=Plaza.randomLook();preview()};
+  function selectSide(value){
+    side=value;
+    for(const b of $('sides').children) b.setAttribute('aria-pressed',String(b.value===side));
+  }
+  for(const [key,title] of Object.entries(sides)) choice($('sides'),'side',key,title,selectSide);
+  for(const wish of ['新婚快乐','百年好合','永结同心','甜甜蜜蜜']){
+    choice($('wishes'),'wish',wish,wish,value=>{
+      $('msg').value=value;
+      $('msg').dispatchEvent(new Event('input'));
+    });
+  }
+  for(const [key,n] of [['name',10],['msg',20]]){
+    const field=$(key);
+    function count(e){
+      if(e.isComposing) return;
+      const part=chars(field.value.slice(0,256)).slice(0,n);
+      if(part.join('')!==field.value) field.value=part.join('');
+      $(key+'Count').textContent=part.length+'/'+n;
+      if(key==='msg')for(const b of $('wishes').children) b.setAttribute('aria-pressed',String(field.value===b.value));
+      if($('feedback').textContent)feedback('');
     }
-    updateCooldown();
+    for(const event of ['input','compositionend','change'])field.addEventListener(event,count);
   }
-};
-$('send').disabled=false;
-$('again').onclick=()=>{
-  $('form').reset();
-  for(const key of ['name','msg']) $(key).dispatchEvent(new Event('input'));
-  $('success').hidden=true;$('form').hidden=$('random').hidden=false;
-  look=Plaza.randomLook();preview();scene();
-};
+  $('name').onkeydown=e=>{
+    if(e.key==='Enter' && !e.isComposing){e.preventDefault();$('msg').focus()}
+  };
+
+  // 本机只持久保存已收到发送回执的名字。失败时，本标签页可带原消息编号重试。
+  const sent=new Set(),draftKey='plaza.pending:'+config.eventId;
+  const recordKey=name=>'plaza.sent:'+JSON.stringify([config.eventId,Plaza.nameKey(name)]);
+  function wasSent(key){
+    if(sent.has(key)) return true;
+    try{return localStorage.getItem(key)==='1'}catch(_){return false}
+  }
+  function saveDraft(data){
+    pending=data;
+    try{
+      if(data)sessionStorage.setItem(draftKey,JSON.stringify(data));
+      else sessionStorage.removeItem(draftKey);
+    }catch(_){/* 禁用存储时保留页面内的资料。 */}
+  }
+  try{
+    const saved=Plaza.validate(JSON.parse(sessionStorage.getItem(draftKey)));
+    if(saved && !wasSent(recordKey(saved.name))){
+      pending=saved;look={...saved.appearance};side=saved.side;
+      $('name').value=saved.name;$('msg').value=saved.msg;
+    }else saveDraft(null);
+  }catch(_){saveDraft(null)}
+  function refreshForm(){
+    for(const key of ['name','msg']) $(key).dispatchEvent(new Event('input'));
+    selectSide(side);preview();scene();
+  }
+  const sendLabel=$('send').firstElementChild,controls=document.querySelectorAll('button,input,select');
+  refreshForm();
+  if(pending)sendLabel.textContent='重新发送';
+  function feedback(message){
+    $('feedback').textContent=message;
+    scene();
+    if(message)$('feedback').scrollIntoView({block:'nearest'});
+  }
+  function cooldown(start){
+    const left=Math.ceil((start+2000-Date.now())/1000);
+    if(left>0){
+      sendLabel.textContent=left+' 秒后重试';
+      $('again').textContent=left+' 秒后可替家人签到';
+      setTimeout(()=>cooldown(start),200);
+      return;
+    }
+    sendLabel.textContent=pending?'重新发送':'发送签到';
+    $('again').textContent='替家人签到';
+    for(const b of controls)b.disabled=false;
+    busy=false;
+  }
+  $('form').onsubmit=async e=>{
+    e.preventDefault();
+    if(busy)return;
+    const name=clean($('name').value,10),msg=clean($('msg').value,20);
+    if(!name || !Plaza.nameKey(name)){feedback('请先填写姓名或昵称');$('name').focus();return}
+    const key=recordKey(name);
+    function duplicate(){
+      feedback('这个名字已发送过，请换个名字或查看大屏。');
+    }
+    if(wasSent(key)){duplicate();return}
+    busy=true;
+    const start=Date.now();
+    for(const b of controls)b.disabled=true;
+    feedback('');
+    sendLabel.textContent='正在发送…';
+    let started=false;
+    async function submit(){
+      started=true;
+      if(wasSent(key)){duplicate();return}
+      const same=pending && pending.name===name && pending.msg===msg && pending.side===side
+        && Object.keys(look).every(k=>look[k]===pending.appearance[k]);
+      if(!same)saveDraft({eventId:config.eventId,id:Plaza.id(),name,msg,side,appearance:{...look},ts:Date.now()});
+      await Plaza.sendJoin(pending,text=>{sendLabel.textContent=text});
+      sent.add(key);
+      try{localStorage.setItem(key,'1')}catch(_){/* 禁用存储时仍在当前页面防重。 */}
+      saveDraft(null);
+      $('sentName').textContent=name;
+      $('form').hidden=$('random').hidden=true;
+      $('success').hidden=false;
+      scene();window.scrollTo(0,0);
+    }
+    try{
+      // 支持 Web Locks 时，同一浏览器里的多个标签页也不会同时发送同名签到。
+      try{
+        if(navigator.locks)await navigator.locks.request(key,submit);
+        else await submit();
+      }catch(err){
+        // 部分隐私模式一并禁用存储和 Web Locks。仅在尚未开始提交时回退。
+        if(started || err.name!=='SecurityError') throw err;
+        await submit();
+      }
+    }catch(err){
+      feedback(err.message || '发送失败，请稍后重试');
+    }finally{cooldown(start)}
+  };
+  $('send').disabled=false;
+  $('again').onclick=()=>{
+    if(busy)return;
+    $('form').reset();
+    $('success').hidden=true;$('form').hidden=$('random').hidden=false;
+    look=Plaza.randomLook();side='both';
+    refreshForm();window.scrollTo(0,0);
+  };
+}
 </script>
 </body>
 </html>
