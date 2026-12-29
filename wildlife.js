@@ -169,13 +169,14 @@ window.WeddingWildlife = (() => {
     foot(g,1-swing,-5-(resting?0:round(Math.max(0,-sin(step)))));
     face(g,-4,-18-bob);
     const blink=(time+.71)%3.83<.13;
-    const eyes=blink?wink:eye;
-    const eyeY=(blink?-10:-11)-bob;
-    eyes(g,-1,eyeY);
-    eyes(g,7,eyeY);
     ctx.save();ctx.imageSmoothingEnabled=false;
     ctx.translate(round(x),round(y));ctx.scale(dir,1);
     ctx.drawImage(cat,-round(14*scale),-round(20*scale),round(28*scale),round(22*scale));
+    // 最后画眼睛，避免缩小精灵时漏掉眨眼的一行像素。
+    const eyes=blink?wink:eye;
+    const eyeY=round((-11-bob)*scale)+(blink?1:0);
+    eyes(ctx,-1,eyeY);
+    eyes(ctx,round(8*scale)-1,eyeY);
     ctx.restore();
   }
 
@@ -187,7 +188,7 @@ window.WeddingWildlife = (() => {
     [.519,.85],[.47,.78],[.515,.55],[.506,.478],[.655,.48],[.52,.478]
   ];
   let leg=0, progress=0, wait=0, stride=0, faceDir=-1;
-  function stroll(ctx,width,height,time,delta,scale){
+  function stroll(ctx,width,height,time,delta,scale,crowd){
     const from=route[leg],to=route[(leg+1)%route.length];
     const dx=(to[0]-from[0])*width*scale,dy=(to[1]-from[1])*height;
     const distance=Math.max(1,Math.hypot(dx,dy));
@@ -203,7 +204,8 @@ window.WeddingWildlife = (() => {
     }
     const x=(.5+(from[0]-.5)*scale)*width+progress*dx;
     const y=from[1]*height+progress*dy;
-    const size=1.48+.33*(y/height-.5);
+    // 以原生像素显示小猫，场上宾客缩小时也相应缩小，保持宠物比例。
+    const size=crowd>50 ? .75 : 1;
     kitten(ctx,x,y,faceDir,stride,time,resting,size);
     if(resting && wait>0 && leg%3===1){
       const d=faceDir*(21+sin(time*3)*5)*size;
@@ -221,7 +223,7 @@ window.WeddingWildlife = (() => {
     ctx.imageSmoothingEnabled=false;
     doves(ctx,width,height,time);
     meadow(ctx,width,height,time,venueScale,crowd);
-    const area=stroll(ctx,width,height,time,delta,venueScale);
+    const area=stroll(ctx,width,height,time,delta,venueScale,crowd);
     ctx.restore();
     return area;
   }
