@@ -8,7 +8,7 @@ window.WeddingWildlife = (() => {
   const ink = {
     k:'#534039', y:'#ffd478', w:'#fffdf5', l:'#ffc344', d:'#54596b', b:'#b3c9dd', h:'#e0f1ff',
     n:'#3f3741', s:'#636473', a:'#a5a8b1', e:'#e6e1e2', r:'#eb7d8d', p:'#ffbdba',
-    q:'#1c151c', W:'#ffffff', g:'#ffda42', o:'#a46b26',
+    q:'#1c151c',
     t:'#4fd4cb', j:'#b5fff0', c:'#ff7365', f:'#ffc4ac'
   };
 
@@ -127,9 +127,9 @@ window.WeddingWildlife = (() => {
     '..nwewwwwwwwen..',
     '...nnneeeennn...'
   );
-  // 明亮的金色虹膜围住深色瞳孔，叠上白色高光。
-  const eye=tile('.qqq.', 'qqqqq', 'qWqqg', 'ogqqo', '.ogo.');
-  const wink=tile('.qqq.','q...q');
+  // 两颗小黑豆，眨眼时收成一条短线。
+  const eye=tile('qq','qq');
+  const wink=tile('qq');
   const body=tile(
     '..nnnnnnnnn....',
     '.naasansannn...',
@@ -169,10 +169,10 @@ window.WeddingWildlife = (() => {
     foot(g,1-swing,-5-(resting?0:round(Math.max(0,-sin(step)))));
     face(g,-4,-18-bob);
     const blink=(time+.71)%3.83<.13;
-    for(const left of [-2,5]){
-      if(blink)wink(g,left,-11-bob);
-      else eye(g,left,-13-bob);
-    }
+    const eyes=blink?wink:eye;
+    const eyeY=(blink?-10:-11)-bob;
+    eyes(g,-1,eyeY);
+    eyes(g,7,eyeY);
     ctx.save();ctx.imageSmoothingEnabled=false;
     ctx.translate(round(x),round(y));ctx.scale(dir,1);
     ctx.drawImage(cat,-round(14*scale),-round(20*scale),round(28*scale),round(22*scale));
