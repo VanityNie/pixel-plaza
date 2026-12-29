@@ -6,6 +6,30 @@
 <meta name="theme-color" content="#87d6ff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23392d3b' d='M0 7h16v9H0zM2 1h5v2h3V1h5v3h-2v2H9v2H7V6H4V4H2z'/%3E%3Cpath fill='%238fd747' d='M1 8h14v3H1zM3 2h3v1h1v2H5V4H3zm7 1h1V2h3v1h-1v1h-1v1h-2z'/%3E%3Cpath fill='%23d47d42' d='M1 11h14v4H1z'/%3E%3C/svg%3E">
 <title>装扮小人 · 像素广场</title>
+<script>
+// 尽早下载本地脚本，捏人时不建立 MQTT 连接。下载结果留给提交时检查。
+function mqttReady() {
+  return window.mqtt && typeof window.mqtt.connect==='function';
+}
+function loadMqtt(retry) {
+  return new Promise(resolve=>{
+    const script=document.createElement('script');
+    const timer=setTimeout(()=>finish('timeout'),12000);
+    function finish(result) {
+      clearTimeout(timer);
+      script.onerror=script.onload=null;
+      if(result!=='ready') script.remove();
+      resolve(result);
+    }
+    script.async=true;
+    script.onload=()=>finish(mqttReady()?'ready':'unsupported');
+    script.onerror=()=>finish('network');
+    script.src='./mqtt.min.js'+(retry?'?retry='+Date.now():'');
+    document.head.appendChild(script);
+  });
+}
+let mqttLoading=loadMqtt(false);
+</script>
 <style>
   :root{--ink:#392d3b;--cream:#fff7e0;--sand:#e4b97e;--edge:#8a614c;}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -98,7 +122,7 @@
       <input id="msg" name="msg" type="text" placeholder="想对大家说些什么？" autocomplete="off" enterkeyhint="send">
     </div>
     <div id="feedback" role="alert"></div>
-    <button id="send" class="pixel action" type="submit"><span>加入广场</span>
+    <button id="send" class="pixel action" type="submit" disabled><span aria-live="polite">加入广场</span>
       <svg width="19" height="18" viewBox="0 0 19 18" aria-hidden="true" fill="currentColor">
         <path d="M9 0h3v3h3v3h3v6h-3v3h-3v3H9v-4h3v-3H0V7h12V4H9z"/>
       </svg>
@@ -221,10 +245,26 @@ $('name').onkeydown=e=>{
   if(e.key==='Enter' && !e.isComposing) {e.preventDefault();$('msg').focus();}
 };
 
+// 用户可以在脚本下载期间点提交。等待同一份下载，失败后仅重试脚本，不重复发消息。
+async function ensureMqtt() {
+  if(mqttReady()) return;
+  const label=$('send').firstElementChild;
+  label.textContent='正在加载连接组件…';
+  await mqttLoading;
+  if(mqttReady()) return;
+  if(navigator.onLine===false) throw new Error('手机已离线，请联网后再点加入广场');
+  label.textContent='正在重新加载…';
+  mqttLoading=loadMqtt(true);
+  const result=await mqttLoading;
+  if(mqttReady()) return;
+  if(result==='unsupported') throw new Error('连接组件无法运行，请用手机系统浏览器打开');
+  if(result==='timeout') throw new Error('下载连接组件超时，请切换网络后再点加入广场');
+  throw new Error('未能下载连接组件，请切换网络后再点加入广场');
+}
+
 // 只在提交时建立短连接。QoS 1 回调表示 Broker 已确认，未收到确认时不显示成功。
 function publish(data) {
   return new Promise((resolve,reject)=>{
-    if(!window.mqtt) {reject(new Error('连接组件加载失败，请刷新重试'));return;}
     const client=Plaza.connect('phone');
     let done=false;
     const timeout=setTimeout(()=>finish('发送超时，请检查网络后重试'),12000);
@@ -256,8 +296,10 @@ $('form').onsubmit=async e=>{
   const start=Date.now();
   const buttons=document.querySelectorAll('button,input');
   for(const b of buttons) b.disabled=true;
-  $('feedback').textContent=''; $('send').firstElementChild.textContent='发送中…';
+  $('feedback').textContent='';
   try {
+    await ensureMqtt();
+    $('send').firstElementChild.textContent='发送中…';
     await publish(pending); pending=null;
     $('sentName').textContent=name; $('form').hidden=$('random').hidden=true;
     $('success').hidden=false;scene();window.scrollTo(0,0);
@@ -265,20 +307,22 @@ $('form').onsubmit=async e=>{
     $('feedback').textContent=err.message || '发送失败，请稍后重试';
     scene();
   } finally {
-    const timer=setInterval(()=>{
+    function updateCooldown() {
       const left=Math.ceil((start+2000-Date.now())/1000);
       if(left>0) {
         $('send').firstElementChild.textContent=left+' 秒后重试';
         $('again').textContent=left+' 秒后再捏一个';
+        setTimeout(updateCooldown,200);
         return;
       }
-      clearInterval(timer);
       $('send').firstElementChild.textContent='加入广场';$('again').textContent='再捏一个';
       for(const b of buttons) b.disabled=false;
       busy=false;
-    },100);
+    }
+    updateCooldown();
   }
 };
+$('send').disabled=false;
 $('again').onclick=()=>{
   $('form').reset();
   for(const key of ['name','msg']) $(key).dispatchEvent(new Event('input'));
@@ -286,6 +330,5 @@ $('again').onclick=()=>{
   look=Plaza.randomLook();preview();scene();
 };
 </script>
-<script defer src="./mqtt.min.js"></script>
 </body>
 </html>
