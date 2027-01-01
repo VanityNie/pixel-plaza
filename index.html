@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fff5ce">
-<title>我们的婚礼 · 草坪签到</title>
+<title>NYM 和 WWY 的婚礼 · 草坪签到</title>
 <link rel="icon" href="data:,">
 <link rel="preload" href="./venue.png" as="image">
 <style>
@@ -25,9 +25,9 @@ button:focus-visible,a:focus-visible{outline:3px solid #f58b32;outline-offset:4p
 #world,#labels{position:absolute;pointer-events:none}
 #hud,#panel,#tools,#warning,#toast{position:fixed;user-select:none}
 #hud{top:var(--gap);left:var(--gap);pointer-events:none;display:grid;justify-items:start;gap:1.45vmin}
-#brand{display:flex;align-items:center;gap:1.1vmin;filter:drop-shadow(0 .38vmin 0 #4f462c80);font-size:clamp(25px,5.1vmin,104px)}
+#brand{display:flex;align-items:center;gap:1.1vmin;filter:drop-shadow(0 .38vmin 0 #4f462c80);font-size:clamp(20px,3.8vmin,76px)}
 #fruit{width:1.72em;height:1.72em}
-h1{color:#fff9d5;line-height:1.14;font-size:1em;margin:0;letter-spacing:.055em;paint-order:stroke fill;
+h1{color:#fff9d5;line-height:1.14;font-size:1em;margin:0;letter-spacing:.055em;white-space:nowrap;paint-order:stroke fill;
   -webkit-text-stroke:.15em #314935;text-shadow:0 .09em #e8ba47,0 .15em #314935;font-weight:1000}
 #sub{margin-top:.65em;text-align:center;color:#fff9ce;font:bold .38em/1.15 Consolas,monospace;
   letter-spacing:.19em;paint-order:stroke fill;-webkit-text-stroke:.28em #304735;text-shadow:0 .11em #304735}
@@ -90,15 +90,15 @@ footer{margin-top:14px}
   body:after{left:1vw;top:26vh;transform:scale(.62)}
   #scene{inset:auto 0 0;height:min(100vh,max(68vh,90vw))}
   #venue{width:min(176vw,110vh);min-width:100vw;mask-image:linear-gradient(transparent,#000 12%)}
-  #brand{font-size:5.3vw}#panel{width:33vw;font-size:3.16vw}
+  #brand{font-size:3.9vw}#panel{width:33vw;font-size:3.16vw}
   #direct{display:block;pointer-events:auto;padding:.55em 1em .75em;background:#ffe16a;text-decoration:none;color:inherit;font-size:3.7vw}
   #hud{top:calc(var(--gap) + 1vh)}
   #tools{left:50%;right:auto;transform:translateX(-50%);white-space:nowrap}
   #status{font-size:2.95vw}#hud{gap:2.3vw}#tools{font-size:13px}#tools button{padding:.45em .62em}
   #warning{top:24%}.zoom #panel{font-size:min(5vw,3.8vh)}}
-@media(max-height:510px) and (orientation:landscape){#panel{width:29vh;font-size:2.7vh}#brand{font-size:5.2vh}#status{font-size:3.1vh}}
+@media(max-height:510px) and (orientation:landscape){#panel{width:29vh;font-size:2.7vh}#brand{font-size:4.1vh}#status{font-size:3.1vh}}
 @media print{#direct,#scene,#tools,#backdrop,#warning,#toast,dialog,#expand,#status{display:none!important}
-  body{background:white}#hud{top:5%;left:50%;transform:translateX(-50%);width:max-content}#brand{font-size:6vw}
+  body{background:white}#hud{top:5%;left:50%;transform:translateX(-50%);width:max-content}#brand{font-size:4.5vw}
   body:before,body:after{display:none}
   #panel,.zoom #panel,#panel[hidden]{display:block!important;top:52%;left:50%;transform:translate(-50%,-50%);width:75vw;font-size:5vw}
   #panel:after{content:"微信扫一扫 · 留下你的祝福";font-size:.8em}*{print-color-adjust:exact}}
@@ -121,6 +121,11 @@ body.zoom #welcome,body:has(#warning:not([hidden])) #welcome{display:none}
 @media(max-aspect-ratio:3/5){#welcome{top:calc(var(--gap) + 39vw);left:31%;font-size:3.1vw}}
 @media(max-height:510px) and (min-aspect-ratio:13/10){#welcome{left:54%;max-width:39vw;font-size:clamp(10px,3.15vh,15px)}}
 @media print{#welcome{display:none}}
+:fullscreen #qr,:-webkit-full-screen #qr,.fullscreen #qr{margin-bottom:.18em}
+:fullscreen #net,:-webkit-full-screen #net,.fullscreen #net,
+:fullscreen #direct,:-webkit-full-screen #direct,.fullscreen #direct,
+:fullscreen #expand,:-webkit-full-screen #expand,.fullscreen #expand,
+:fullscreen #warning,:-webkit-full-screen #warning,.fullscreen #warning{display:none!important}
 </style>
 </head>
 <body>
@@ -130,7 +135,7 @@ body.zoom #welcome,body:has(#warning:not([hidden])) #welcome{display:none}
 </main>
 <header id="hud">
   <div id="brand"><canvas id="fruit" class="pixel" width="30" height="30"></canvas>
-    <div><h1>我们的婚礼</h1><div id="sub">✦ OUR WEDDING ✦</div></div>
+    <div><h1>NYM 和 WWY 的婚礼</h1><div id="sub">✦ OUR WEDDING ✦</div></div>
   </div>
   <div class="paper" id="status">
     <svg viewBox="0 0 18 14"><path fill="#34533d" d="M4 0h5v1h1v5H9v1H4V6H3V1h1zm-2 8h9v1h2v5H0V9h2zm10-7h3v1h1v4h-1v1h-3zm1 7h3v1h2v5h-4V9h-1z"/></svg>
@@ -179,14 +184,14 @@ body.zoom #welcome,body:has(#warning:not([hidden])) #welcome{display:none}
     <div class="row"><button id="json">备份 JSON</button><button id="csv">导出表格 CSV</button>
       <button id="import">合并备份</button><input type="file" accept=".json" id="file" hidden>
       <button id="clear" class="danger">清空场地</button></div>
-    <p class="notes" id="feedback" role="status">清场只隐藏小人，签到簿保留。名字相同只保留最先收到的一条。</p>
+    <p class="notes" id="feedback" role="status">清场会清空签到簿并释放所有已用名字，清空前建议先备份 JSON。</p>
     <footer class="notes">F 全屏　H 工具栏　Q 二维码　空格 放大　M 管理　Esc 返回</footer>
   </section>
 </dialog>
 <dialog id="guest"><header><h2 id="guestName"></h2><button data-close>返回</button></header>
   <section><p id="guestMsg"></p><div class="row" id="actions"></div></section>
 </dialog>
-<script src="./config.js?v=lemon2"></script>
+<script src="./config.js?v=lemon3"></script>
 <script src="./qrcode.min.js"></script>
 <script src="./wildlife.js?v=3" async></script>
 <script>
@@ -203,6 +208,7 @@ const storageKey = 'wedding.v2:'+JSON.stringify([config.topic,config.eventId]);
 const maxPeople = config.maxPeople;
 const archive = [], byName = new Map(), ids = new Set(), people = [];
 const options = {silent:false, safe:false, pause:false, noDemo:false};
+let resetState = {resetAt:0, resetId:'', synced:true};
 let preview=false, writer=false, intact=true;
 function warn(text){ $('warning').textContent=text; $('warning').hidden=false; }
 let toastTimer;
@@ -230,7 +236,7 @@ function save(liveId){
   if($('manager').open) refreshManager();
   if(!writer || !intact) return;
   try{
-    localStorage.setItem(storageKey,JSON.stringify({records:archive,options,liveId}));
+    localStorage.setItem(storageKey,JSON.stringify({records:archive,options,reset:resetState,liveId}));
   }catch(e){
     warn('签到仅保存在当前页面，请先到管理中备份 JSON，再刷新。');
   }
@@ -241,6 +247,11 @@ function loadState(){
     if(!Array.isArray(snapshot.records)) throw Error();
     archive.length=0;byName.clear();ids.clear();
     for(const k in options) options[k]=snapshot.options?.[k]===true;
+    const savedReset=Plaza.parseReset({type:'reset',eventId:config.eventId,...snapshot.reset});
+    resetState=savedReset
+      ? {resetAt:savedReset.resetAt,resetId:savedReset.resetId,synced:snapshot.reset?.synced!==false}
+      : {resetAt:0,resetId:'',synced:true};
+    if(savedReset) Plaza.writeLocalReset(savedReset);
     for(const record of snapshot.records) accept(record,true);
     $('count').textContent=archive.length;
   }catch(e){
@@ -287,7 +298,7 @@ function paintWelcome(now,force=false){
   let line='';
   if(single){
     highlight.textContent='「'+names[0]+'」';
-    title.replaceChildren('欢迎',highlight,'来到我们的婚礼');
+    title.replaceChildren('欢迎',highlight,'来到 NYM 和 WWY 的婚礼');
     line=displayMsg(batch[0]);
   }else{
     const short=names.length===batch.length && chars(names.join('、')).length<=13;
@@ -878,10 +889,39 @@ function refreshManager(){
   if(!fragment.childElementCount)fragment.append(q?'没有匹配的记录':'等待第一位宾客签到');
   $('roster').replaceChildren(fragment);
 }
+function clearSentCache(){
+  const prefix='plaza.sent:'+JSON.stringify([config.eventId,'']).slice(0,-2);
+  try{
+    const keys=[];
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(k && k.startsWith(prefix))keys.push(k);
+    }
+    for(const k of keys)localStorage.removeItem(k);
+  }catch(_){}
+}
+function syncReset(){
+  if(!writer || !resetState.resetId || !screenClient?.connected)return;
+  const targetId=resetState.resetId;
+  const payload=JSON.stringify({type:'reset',eventId:config.eventId,resetAt:resetState.resetAt,resetId:targetId});
+  screenClient.publish(config.topic,payload,{qos:1,retain:true},err=>{
+    if(!err && resetState.resetId===targetId){
+      resetState.synced=true;
+      save();
+    }
+  });
+}
 $('clear').onclick=()=>{
-  if(!confirm('隐藏所有场上宾客和示例小人？起司猫和签到簿会保留，之后可以全部回场。'))return;
-  for(const row of archive)row.hidden=true;
-  options.noDemo=true;resetStage();save();
+  if(!confirm('确定清空所有签到记录并释放已用名字？清空后无法恢复，建议先备份 JSON。'))return;
+  const resetAt=Math.max(Date.now(),(resetState.resetAt||0)+1);
+  const resetId=resetAt+'-'+Plaza.id().slice(0,8);
+  archive.length=0;byName.clear();ids.clear();
+  resetState={resetAt,resetId,synced:false};
+  Plaza.writeLocalReset({type:'reset',eventId:config.eventId,resetAt,resetId});
+  clearSentCache();
+  options.noDemo=true;options.pause=false;
+  resetStage();save();syncReset();
+  $('feedback').textContent='已清空全部签到记录，所有名字均可重新注册。';
 };
 $('restore').onclick=()=>{
   if(archive.length && !confirm('让所有已签到宾客回场，包括先前单独移出的宾客？'))return;
@@ -924,13 +964,14 @@ try{
   new QRCode($('qr'),{width:960,height:960,text:joinURL.href,colorDark:'#132a21',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
   $('qr').removeAttribute('title');
 }catch(e){$('qr').textContent='二维码加载失败，请刷新'}
-let zoom=false,pinned=false,toolTimer,wake;
+let zoom=false,pinned=false,pseudoFull=false,toolTimer,wake;
+const isFullscreen=()=>pseudoFull||Boolean(document.fullscreenElement)||matchMedia('(display-mode: fullscreen)').matches;
 function showTools(){
   clearTimeout(toolTimer);
   $('tools').classList.toggle('fade',pinned);
   if(!pinned)toolTimer=setTimeout(()=>{
-    if(!$('tools').matches(':hover,:focus-within'))$('tools').classList.add('fade');
-  },3500);
+    if(isFullscreen() || !$('tools').matches(':hover,:focus-within'))$('tools').classList.add('fade');
+  },isFullscreen()?1800:3500);
 }
 function setZoom(next){
   zoom=next;
@@ -946,17 +987,40 @@ $('enlarge').onclick=()=>setZoom(!zoom);
 $('backdrop').onclick=()=>setZoom(false);
 $('toggle').onclick=()=>showQR($('panel').hidden);
 $('full').onclick=async()=>{
-  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
-  catch(e){toast('浏览器未能全屏，可试用 F11')}
+  if(document.fullscreenElement){
+    pseudoFull=false;
+    try{await document.exitFullscreen()}catch(e){}
+    syncFullscreen();return;
+  }
+  if(pseudoFull){pseudoFull=false;syncFullscreen();return}
+  pseudoFull=true;syncFullscreen();
+  if(document.documentElement.requestFullscreen){
+    try{
+      await Promise.race([
+        document.documentElement.requestFullscreen(),
+        new Promise(resolve=>setTimeout(resolve,200))
+      ]);
+    }catch(e){}
+    syncFullscreen();
+  }
 };
-document.onfullscreenchange=()=>{$('full').querySelector('span').textContent=document.fullscreenElement?'退出全屏':'全屏'};
+function syncFullscreen(){
+  if(document.fullscreenElement)pseudoFull=false;
+  const fs=isFullscreen();
+  document.body.classList.toggle('fullscreen',fs);
+  $('full').querySelector('span').textContent=(document.fullscreenElement||pseudoFull)?'退出全屏':'全屏';
+  if(fs){clearTimeout(toolTimer);$('tools').classList.add('fade')}
+}
+document.onfullscreenchange=syncFullscreen;
+addEventListener('resize',syncFullscreen);
+syncFullscreen();
 for(const btn of document.querySelectorAll('[data-close]'))btn.onclick=()=>btn.closest('dialog').close();
 addEventListener('keydown',e=>{
   if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
   const key=e.key.toLowerCase();
   if($('manager').open){if(key==='m'&&e.target.tagName!=='INPUT')$('manager').close();return}
   if($('guest').open)return;
-  if(key==='escape')setZoom(false);
+  if(key==='escape'){if(zoom)setZoom(false);else if(pseudoFull){pseudoFull=false;syncFullscreen()}}
   if(key==='h'){pinned=!pinned;showTools()}
   if(key==='q')$('toggle').click();
   if(key==='f')$('full').click();
@@ -978,12 +1042,26 @@ function statusText(label,online=false){
   $('net').textContent=label;$('net').classList.toggle('online',online);
 }
 function listen(){
-  if(!window.mqtt){statusText('组件重试中');return}
+  if(!window.mqtt && !Plaza.isLocalDebug){statusText('组件重试中');return}
   statusText('连接中');
   const client=screenClient=Plaza.connect('screen');
   client.on('message',(topic,body)=>{
     if(stopped || topic!==config.topic || body.length>4096)return;
-    try{enter(JSON.parse(body.toString()))}catch(e){/* 忽略无效签到包 */}
+    let raw;
+    try{raw=JSON.parse(body.toString())}catch(e){return/* 忽略无效签到包 */}
+    const reset=Plaza.parseReset(raw);
+    if(reset){
+      Plaza.writeLocalReset(reset);
+      if(reset.resetAt>(resetState.resetAt||0)){
+        archive.length=0;byName.clear();ids.clear();
+        resetState={resetAt:reset.resetAt,resetId:reset.resetId,synced:true};
+        clearSentCache();
+        options.noDemo=true;options.pause=false;
+        resetStage();save();
+      }
+      return;
+    }
+    enter(raw);
   });
   function subscribe(){
     if(!client.connected || stopped)return;
@@ -993,6 +1071,7 @@ function listen(){
         statusText('订阅重试中');retry=setTimeout(subscribe,4500);return;
       }
       statusText('已连接',true);
+      if(resetState.resetId && !resetState.synced)syncReset();
     });
   }
   client.on('connect',subscribe);

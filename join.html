@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#aedff4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%234b6949' d='M5 0h4v1h2v2h1V2h4v3h-2v1h-3V4H8V3H6z'/%3E%3Cpath fill='%23dc962d' d='M7 4h6v2h1v5h-2v2h-2v1H6v1H1v-4h1V8h2V6h3z'/%3E%3Cpath fill='%23ffdf57' d='M7 4h6v6h-2v2H9v1H5v1H1v-3h1V8h2V6h3z'/%3E%3Cpath fill='%23fffde9' d='M4 8h2V6h3v1H7v2H5v2H4z'/%3E%3C/svg%3E">
-<title>婚礼签到 · 我们的婚礼</title>
+<title>婚礼签到 · NYM 和 WWY 的婚礼</title>
 <style>
   :root{--ink:#294c40;--leaf:#48745a;--paper:#fffdf1;--honey:#ffdb59;--line:#9cac8b;
     --row:42px;--gap:13px;--pad:18px;--swatch:40px;--button:51px;--reserved:591px}
@@ -169,7 +169,7 @@
     <button class="pixel action" type="button" id="again">替家人签到</button>
   </section>
 </main>
-<script src="./config.js?v=lemon1"></script>
+<script src="./config.js?v=lemon3"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -342,12 +342,26 @@ if(!window.Plaza || !Plaza.sendJoin || !Plaza.hairstyles){
     if(e.key==='Enter' && !e.isComposing){e.preventDefault();$('msg').focus()}
   };
 
-  // 本机只持久保存已收到发送回执的名字。失败时，本标签页可带原消息编号重试。
-  const sent=new Set(),draftKey='plaza.pending:'+config.eventId;
+  // 本机按场次与重置批次保存已收到回执的名字。大屏清空后会更新重置批次，允许重新签到。
+  const sent=new Map(),draftKey='plaza.pending:'+config.eventId;
   const recordKey=name=>'plaza.sent:'+JSON.stringify([config.eventId,Plaza.nameKey(name)]);
-  function wasSent(key){
-    if(sent.has(key)) return true;
-    try{return localStorage.getItem(key)==='1'}catch(_){return false}
+  function normalizeToken(stored){
+    if(stored==='1') return '';
+    if(typeof stored==='string' && stored.startsWith('reset:')) return stored.slice(6);
+    return null;
+  }
+  function sentToken(key){
+    if(sent.has(key)) return sent.get(key);
+    try{return normalizeToken(localStorage.getItem(key))}catch(_){return null}
+  }
+  function wasSentIn(key,currentResetId){
+    const token=sentToken(key);
+    return token!==null && token===currentResetId;
+  }
+  function markSent(key,currentResetId){
+    sent.set(key,currentResetId);
+    const stored=currentResetId ? 'reset:'+currentResetId : '1';
+    try{localStorage.setItem(key,stored)}catch(_){/* 禁用存储时仍在当前页面防重。 */}
   }
   function saveDraft(data){
     pending=data;
@@ -358,7 +372,8 @@ if(!window.Plaza || !Plaza.sendJoin || !Plaza.hairstyles){
   }
   try{
     const saved=Plaza.validate(JSON.parse(sessionStorage.getItem(draftKey)));
-    if(saved && !wasSent(recordKey(saved.name))){
+    const localResetId=Plaza.readLocalReset()?.resetId||'';
+    if(saved && !wasSentIn(recordKey(saved.name),localResetId)){
       pending=saved;look={...saved.appearance};side=saved.side;
       $('name').value=saved.name;$('msg').value=saved.msg;
     }else saveDraft(null);
@@ -394,25 +409,25 @@ if(!window.Plaza || !Plaza.sendJoin || !Plaza.hairstyles){
     const name=clean($('name').value,10),msg=clean($('msg').value,20);
     if(!name || !Plaza.nameKey(name)){feedback('请先填写姓名或昵称');$('name').focus();return}
     const key=recordKey(name);
-    function duplicate(){
-      feedback('这个名字已发送过，请换个名字或查看大屏。');
-    }
-    if(wasSent(key)){duplicate();return}
     busy=true;
     const start=Date.now();
     for(const b of controls)b.disabled=true;
     feedback('');
     sendLabel.textContent='正在发送…';
-    let started=false;
+    let started=false,rejectedDuplicate=false;
     async function submit(){
       started=true;
-      if(wasSent(key)){duplicate();return}
+      const hadHistory=sentToken(key)!==null;
       const same=pending && pending.name===name && pending.msg===msg && pending.side===side
         && Object.keys(look).every(k=>look[k]===pending.appearance[k]);
       if(!same)saveDraft({eventId:config.eventId,id:Plaza.id(),name,msg,side,appearance:{...look},ts:Date.now()});
-      await Plaza.sendJoin(pending,text=>{sendLabel.textContent=text});
-      sent.add(key);
-      try{localStorage.setItem(key,'1')}catch(_){/* 禁用存储时仍在当前页面防重。 */}
+      const activeResetId=await Plaza.sendJoin(
+        pending,
+        text=>{sendLabel.textContent=text},
+        resetId=>!wasSentIn(key,resetId),
+        hadHistory
+      );
+      markSent(key,activeResetId);
       saveDraft(null);
       $('sentName').textContent=name;
       $('form').hidden=$('random').hidden=true;
@@ -430,8 +445,12 @@ if(!window.Plaza || !Plaza.sendJoin || !Plaza.hairstyles){
         await submit();
       }
     }catch(err){
+      if(err?.duplicate){
+        rejectedDuplicate=true;
+        saveDraft(null);
+      }
       feedback(err.message || '发送失败，请稍后重试');
-    }finally{cooldown(start)}
+    }finally{cooldown(rejectedDuplicate ? 0 : start)}
   };
   $('send').disabled=false;
   $('again').onclick=()=>{

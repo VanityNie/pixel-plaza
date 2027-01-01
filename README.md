@@ -1,4 +1,4 @@
-# 我们的婚礼 · OUR WEDDING
+# NYM 和 WWY 的婚礼 · OUR WEDDING
 
 [打开大屏](https://vanitynie.github.io/pixel-plaza/) · [手机签到](https://vanitynie.github.io/pixel-plaza/join.html)
 

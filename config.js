@@ -1,4 +1,4 @@
-/* 我们的婚礼 · 两个页面共用。配置修改后请同时刷新大屏和手机。 */
+/* NYM 和 WWY 的婚礼 · 两个页面共用。配置修改后请同时刷新大屏和手机。 */
 window.Plaza = (() => {
   'use strict';
   const config = {
@@ -78,8 +78,105 @@ window.Plaza = (() => {
     };
   }
 
+  const placeholder = ['__PLAZA', 'MQTT', 'PASSWORD__'].join('_');
+  const isLocalDebug = !config.password || config.password === placeholder;
+  const localRetainedKey = () => 'plaza.retained:' + config.topic;
+  const localChannelName = () => 'plaza.bus:' + config.topic;
+  const resetStorageKey = () => 'plaza.reset:' + config.eventId;
+
+  function parseReset(raw) {
+    if (typeof raw === 'string') {
+      try { raw = JSON.parse(raw); } catch (_) { return null; }
+    }
+    if (!raw || raw.type !== 'reset' || raw.eventId !== config.eventId
+        || typeof raw.resetId !== 'string' || !/^[\w-]{1,80}$/.test(raw.resetId)
+        || !Number.isSafeInteger(raw.resetAt) || raw.resetAt <= 0) return null;
+    return { type: 'reset', eventId: config.eventId, resetAt: raw.resetAt, resetId: raw.resetId };
+  }
+  function readLocalReset() {
+    try { return parseReset(localStorage.getItem(resetStorageKey())); }
+    catch (_) { return null; }
+  }
+  function writeLocalReset(reset) {
+    const valid = parseReset(reset);
+    if (!valid) return null;
+    const current = readLocalReset();
+    if (current && current.resetAt > valid.resetAt) return current;
+    try { localStorage.setItem(resetStorageKey(), JSON.stringify(valid)); } catch (_) {}
+    return valid;
+  }
+
+  function connectLocal() {
+    const listeners = { connect: [], message: [], close: [], error: [] };
+    const subscribed = new Set();
+    let ended = false;
+    const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(localChannelName()) : null;
+    const emit = (event, ...args) => {
+      for (const fn of listeners[event] || []) fn(...args);
+    };
+    if (channel) {
+      channel.onmessage = ({ data }) => {
+        if (!ended && data && subscribed.has(data.topic) && typeof data.payload === 'string') {
+          emit('message', data.topic, data.payload);
+        }
+      };
+    }
+    const client = {
+      connected: false,
+      on(event, fn) {
+        (listeners[event] || (listeners[event] = [])).push(fn);
+        return client;
+      },
+      subscribe(topic, opts, cb) {
+        if (typeof opts === 'function') { cb = opts; opts = {}; }
+        subscribed.add(topic);
+        setTimeout(() => {
+          if (ended) return;
+          cb?.(null, [{ topic, qos: opts?.qos ?? 1 }]);
+          if (topic === config.topic) {
+            try {
+              const retained = localStorage.getItem(localRetainedKey());
+              if (retained) emit('message', topic, retained);
+            } catch (_) {}
+          }
+        }, 0);
+        return client;
+      },
+      publish(topic, message, opts, cb) {
+        if (typeof opts === 'function') { cb = opts; opts = {}; }
+        const str = typeof message === 'string' ? message : new TextDecoder().decode(message);
+        if (opts?.retain && topic === config.topic) {
+          try {
+            if (str) localStorage.setItem(localRetainedKey(), str);
+            else localStorage.removeItem(localRetainedKey());
+          } catch (_) {}
+        }
+        channel?.postMessage({ topic, payload: str });
+        setTimeout(() => {
+          if (ended) return;
+          if (subscribed.has(topic)) emit('message', topic, str);
+          cb?.(null);
+        }, 0);
+        return client;
+      },
+      end() {
+        ended = true;
+        client.connected = false;
+        subscribed.clear();
+        channel?.close();
+      }
+    };
+    setTimeout(() => {
+      if (ended) return;
+      client.connected = true;
+      emit('connect');
+    }, 10);
+    return client;
+  }
+
   // 同一浏览器每场只让一个主屏复用持久会话。单独测试可用 temporary 临时会话。
   function connect(role) {
+    if (isLocalDebug) return connectLocal();
     const persistent = role === 'screen';
     let clientId = (persistent ? 's' : 't') + id().slice(0, 22);
     if (persistent) {
@@ -113,25 +210,26 @@ window.Plaza = (() => {
     return new Uint8Array(prefix.concat(...parts));
   }
 
-  function publishOnce(connectBytes, publishBytes) {
+  function publishOnce(connectBytes, subscribeBytes, unsubscribeBytes, publishBytes, checkReset) {
     return new Promise((resolve, reject) => {
-      let socket, done = false, published = false;
+      let socket, done = false, stage = 'connack', seenReset = null, resolvedResetId = '';
+      const decoder = new TextDecoder();
       const lost = '网络连接中断，请检查网络后重试';
       const invalid = '入场服务响应异常，请稍后重试';
       const timeout = setTimeout(() => finish('等待入场确认超时，请检查网络后重试', true), 8000);
-      function finish(message, retryable = false) {
+      function finish(message, retryable = false, duplicate = false) {
         if (done) return;
         done = true;
         clearTimeout(timeout);
         if (socket) {
           socket.onopen = socket.onmessage = socket.onerror = socket.onclose = null;
-          if (!message) {
+          if (!message || duplicate) {
             try { socket.send(new Uint8Array([0xe0, 0])); } catch (_) {} // DISCONNECT
           }
           try { socket.close(); } catch (_) {}
         }
-        if (message) reject(Object.assign(new Error(message), {retryable}));
-        else resolve();
+        if (message) reject(Object.assign(new Error(message), { retryable, duplicate }));
+        else resolve(resolvedResetId);
       }
       try {
         socket = new WebSocket(config.broker, 'mqtt');
@@ -143,35 +241,111 @@ window.Plaza = (() => {
       function send(bytes) {
         try { socket.send(bytes); } catch (_) { finish(lost, true); }
       }
+      function tryPublish() {
+        const nextResetId = checkReset(seenReset);
+        if (nextResetId === false) {
+          finish('这个名字已发送过，请换个名字或查看大屏。', false, true);
+          return;
+        }
+        resolvedResetId = nextResetId;
+        stage = 'puback';
+        send(publishBytes);
+      }
       socket.onerror = socket.onclose = () => finish(lost, true);
       socket.onopen = () => send(connectBytes);
 
-      // 只会依次收到各 4 字节的 CONNACK 和 PUBACK，允许单个响应跨 WebSocket 消息。
-      const ack = new Uint8Array(4);
-      let used = 0;
-      socket.onmessage = ({data}) => {
-        if (!(data instanceof ArrayBuffer) || data.byteLength > 4 - used) return finish(invalid);
-        ack.set(new Uint8Array(data), used);
-        used += data.byteLength;
-        if (used < 4) return;
-        used = 0;
-        if (ack[1] !== 2 || ack[2] !== 0) return finish(invalid);
-        if (published) {
-          if (ack[0] !== 0x40 || ack[3] !== 1) return finish(invalid);
-          return finish(); // 仅确认本会话唯一的报文编号 1。
+      let buf = new Uint8Array(0);
+      socket.onmessage = ({ data }) => {
+        if (!(data instanceof ArrayBuffer)) return finish(invalid);
+        const chunk = new Uint8Array(data);
+        if (buf.length) {
+          const merged = new Uint8Array(buf.length + chunk.length);
+          merged.set(buf, 0);
+          merged.set(chunk, buf.length);
+          buf = merged;
+        } else {
+          buf = chunk;
         }
-        if (ack[0] !== 0x20) return finish(invalid);
-        if (ack[3] === 3) return finish('入场服务繁忙，请稍后重试', true);
-        if (ack[3] !== 0) return finish('入场服务拒绝连接，请联系现场工作人员');
-        published = true;
-        send(publishBytes);
+        while (buf.length >= 2) {
+          const header = buf[0], type = header & 0xf0, flags = header & 0x0f;
+          let mult = 1, remLen = 0, idx = 1, complete = false;
+          while (idx < buf.length) {
+            if (idx > 4) return finish(invalid);
+            const b = buf[idx++];
+            remLen += (b & 127) * mult;
+            if ((b & 128) === 0) { complete = true; break; }
+            mult *= 128;
+          }
+          if (!complete) {
+            if (idx > 4) return finish(invalid);
+            return;
+          }
+          if (buf.length < idx + remLen) return;
+          const body = buf.subarray(idx, idx + remLen);
+          buf = buf.subarray(idx + remLen);
+
+          if (type === 0x20) { // CONNACK
+            if (stage !== 'connack' || body.length !== 2) return finish(invalid);
+            if (body[1] === 3) return finish('入场服务繁忙，请稍后重试', true);
+            if (body[1] !== 0) return finish('入场服务拒绝连接，请联系现场工作人员');
+            stage = 'suback';
+            send(subscribeBytes);
+          } else if (type === 0x30) { // PUBLISH（读取可能存在的保留重置消息）
+            if (body.length < 2) return finish(invalid);
+            const topicLen = (body[0] << 8) | body[1];
+            const qos = (flags >> 1) & 3;
+            const offset = 2 + topicLen + (qos > 0 ? 2 : 0);
+            if (offset > body.length) return finish(invalid);
+            if (qos === 1) send(new Uint8Array([0x40, 2, body[2 + topicLen], body[3 + topicLen]]));
+            const reset = parseReset(decoder.decode(body.subarray(offset)));
+            if (reset && (!seenReset || reset.resetAt >= seenReset.resetAt)) seenReset = reset;
+          } else if (type === 0x90) { // SUBACK
+            if (stage !== 'suback' || body.length !== 3 || body[0] !== 0 || body[1] !== 2) return finish(invalid);
+            if (body[2] === 0x80) {
+              tryPublish();
+            } else {
+              stage = 'unsuback';
+              send(unsubscribeBytes);
+            }
+          } else if (type === 0xb0) { // UNSUBACK
+            if (stage !== 'unsuback' || body.length !== 2 || body[0] !== 0 || body[1] !== 3) return finish(invalid);
+            tryPublish();
+          } else if (type === 0x40) { // PUBACK
+            if (stage !== 'puback' || body.length !== 2 || body[0] !== 0 || body[1] !== 1) return finish(invalid);
+            return finish();
+          } else if (type !== 0xd0) {
+            return finish(invalid);
+          }
+        }
       };
     });
   }
 
-  async function sendJoin(data, onStatus = () => {}) {
+  async function sendJoin(data, onStatus = () => {}, shouldSend = () => true, skipJitter = false) {
     const entry = validate(data);
     if (!entry) throw new Error('请检查昵称和装扮，刷新页面后重试');
+    function resolveReset(brokerReset) {
+      if (brokerReset) writeLocalReset(brokerReset);
+      const effectiveResetId = (brokerReset || readLocalReset())?.resetId || '';
+      return shouldSend(effectiveResetId) ? effectiveResetId : false;
+    }
+    if (isLocalDebug) {
+      onStatus('正在发送…');
+      await new Promise(resolve => setTimeout(resolve, 100));
+      let brokerReset = null;
+      try { brokerReset = parseReset(localStorage.getItem(localRetainedKey())); } catch (_) {}
+      const effectiveResetId = resolveReset(brokerReset);
+      if (effectiveResetId === false) {
+        throw Object.assign(new Error('这个名字已发送过，请换个名字或查看大屏。'), { duplicate: true });
+      }
+      const raw = JSON.stringify(entry);
+      if (typeof BroadcastChannel === 'function') {
+        const channel = new BroadcastChannel(localChannelName());
+        channel.postMessage({ topic: config.topic, payload: raw });
+        channel.close();
+      }
+      return effectiveResetId;
+    }
     if (typeof TextEncoder === 'undefined' || typeof WebSocket === 'undefined') {
       throw new Error('当前浏览器不支持入场，请用手机系统浏览器打开');
     }
@@ -183,18 +357,21 @@ window.Plaza = (() => {
     }
     const payload = encoder.encode(JSON.stringify(entry));
     if (payload.length > 2048) throw new Error('资料过长，请缩短昵称或祝福语');
+    const topicField = field(config.topic);
     const credentials = config.username ? [field(config.username), field(config.password)] : [];
     const hello = packet(0x10, field('MQTT'), [4, credentials.length ? 0xc2 : 2, 0, 30],
       field('p' + id().slice(0, 22)), ...credentials);
+    const subscribe = packet(0x82, [0, 2], topicField, [0]);
+    const unsubscribe = packet(0xa2, [0, 3], topicField);
     // QoS 1，不保留。重试使用全新干净会话，复用入场 ID 和整份资料。
-    const publish = packet(0x32, field(config.topic), [0, 1], Array.from(payload));
+    const publish = packet(0x32, topicField, [0, 1], Array.from(payload));
     for (let i = 0; i < 3; i++) {
       if (navigator.onLine === false) throw new Error('手机已离线，请联网后重试');
       onStatus(i ? '正在重试（' + (i + 1) + '/3）…' : '准备入场…');
-      const delay = i ? 600 * 2 ** (i - 1) * (1 + Math.random()) : Math.random() * 2000;
-      await new Promise(resolve => setTimeout(resolve, delay));
+      const delay = i ? 600 * 2 ** (i - 1) * (1 + Math.random()) : (skipJitter ? 0 : Math.random() * 2000);
+      if (delay) await new Promise(resolve => setTimeout(resolve, delay));
       onStatus('正在发送…');
-      try { return await publishOnce(hello, publish); }
+      try { return await publishOnce(hello, subscribe, unsubscribe, publish, resolveReset); }
       catch (err) { if (!err.retryable || i === 2) throw err; }
     }
   }
@@ -582,7 +759,8 @@ window.Plaza = (() => {
     ctx.restore();
   }
   return {
-    config, id, chars, clean, nameKey, validate, connect, sendJoin,
+    config, isLocalDebug, id, chars, clean, nameKey, validate,
+    parseReset, readLocalReset, writeLocalReset, connect, sendJoin,
     colors, hairstyles, outfits, accessories, sides, randomLook, shade, drawPerson
   };
 })();
