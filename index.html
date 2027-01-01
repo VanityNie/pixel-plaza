@@ -125,7 +125,77 @@ body.zoom #welcome,body:has(#warning:not([hidden])) #welcome{display:none}
 :fullscreen #net,:-webkit-full-screen #net,.fullscreen #net,
 :fullscreen #direct,:-webkit-full-screen #direct,.fullscreen #direct,
 :fullscreen #expand,:-webkit-full-screen #expand,.fullscreen #expand,
-:fullscreen #warning,:-webkit-full-screen #warning,.fullscreen #warning{display:none!important}
+:fullscreen #warning,:-webkit-full-screen #warning,.fullscreen #warning,
+:fullscreen #demoTag,:-webkit-full-screen #demoTag,.fullscreen #demoTag{display:none!important}
+body.lottery-open #panel,body.lottery-open #welcome,body.lottery-open #tools,body.lottery-open #direct,body.lottery-open #status{display:none!important}
+#lottery{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:clamp(10px,2.2vmin,28px);
+  background:radial-gradient(circle at 50% 45%,#1d382a6b,#12251cc7);user-select:none}
+#lotteryBox{width:min(95vw,980px);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;background:#fffced}
+#lotteryHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:12px 18px;background:linear-gradient(#fff6cf,#ffecaa);border-bottom:2px solid #dfd19e}
+#lotteryBrand{display:flex;align-items:center;gap:10px}
+#lotteryBrand h2{font-size:clamp(18px,2.4vmin,26px);letter-spacing:.05em;color:#354d35}
+#demoTag{font-size:12px;padding:2px 8px;border-radius:99px;background:#ffe082;border:1px solid #c69a35;color:#6e4911}
+.lot-actions{display:flex;gap:8px;align-items:center}
+#lottery button,#lottery input{background:#fffef7;border:1.5px solid #9aae8c;min-height:34px;padding:5px 11px;border-radius:6px;font-size:14px}
+#lottery button:hover:not(:disabled),#lottery button[aria-pressed=true]{background:#ffdb65;border-color:#ad842d}
+#lottery .danger{color:#a34332;border-color:#c8917b}
+#lotteryBody,#winnersView{padding:14px 18px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.lot-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;
+  padding:9px 12px;background:#fff7db;border:1.5px solid #e3d7ad;border-radius:8px}
+.lot-group{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.lot-label{font-size:13px;color:#5b7053;margin-right:2px}
+#lottery .pill{min-height:30px;padding:3px 10px;font-size:13px;border-radius:99px}
+#poolInfo{font-size:13px;color:#496b46;font-weight:700;margin-left:4px;white-space:nowrap}
+#drawStage{display:grid;gap:12px;justify-content:center;align-content:center;min-height:clamp(210px,38vh,360px);padding:6px 2px}
+#drawStage[data-cols="1"]{grid-template-columns:minmax(210px,310px)}
+#drawStage[data-cols="2"]{grid-template-columns:repeat(2,minmax(160px,245px))}
+#drawStage[data-cols="3"]{grid-template-columns:repeat(3,minmax(140px,215px))}
+#drawStage[data-cols="5"]{grid-template-columns:repeat(auto-fit,minmax(132px,172px))}
+.slot{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 10px 11px;
+  background:linear-gradient(#fffef6,#fff4cf);border:2px solid #bda973;border-radius:10px;
+  box-shadow:inset 0 2px #fff,0 3px 0 #344a3226;transition:transform .18s,border-color .18s}
+.slot.won{border-color:#d99426;background:linear-gradient(#fffef4,#ffeaa6);
+  box-shadow:inset 0 2px #fff,0 0 0 2px #ffd86680,0 5px 0 #8a5a1933;animation:popIn .28s ease-out both}
+.slot.rolling{border-color:#6e9467}
+@keyframes popIn{from{transform:scale(.92);opacity:.6}to{transform:scale(1);opacity:1}}
+.slot canvas{width:84px;height:84px;image-rendering:pixelated}
+#drawStage[data-cols="1"] .slot{padding:18px 16px 16px}
+#drawStage[data-cols="1"] .slot canvas{width:116px;height:116px}
+#drawStage[data-cols="5"] .slot{padding:9px 7px 9px}
+#drawStage[data-cols="5"] .slot canvas{width:68px;height:68px}
+.slot-name{font-size:clamp(16px,2.1vmin,22px);font-weight:900;color:#2b4738;margin-top:4px;max-width:100%;overflow-wrap:anywhere}
+#drawStage[data-cols="1"] .slot-name{font-size:clamp(20px,2.8vmin,30px)}
+#drawStage[data-cols="5"] .slot-name{font-size:15px}
+.slot-side{font-size:12px;padding:1px 8px;border-radius:99px;margin-top:4px;font-weight:700}
+.side-both{background:#e3f1dc;color:#355934}
+.side-groom{background:#dcebf9;color:#2c527a}
+.side-bride{background:#fde3df;color:#8c4237}
+.slot-msg{font-size:13px;color:#6c5331;margin-top:6px;line-height:1.35;max-width:100%;overflow-wrap:anywhere}
+#drawStage[data-cols="5"] .slot-msg{font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.slot-empty{color:#7c856d;font-size:15px;padding:26px 10px}
+.reroll{margin-top:8px;min-height:26px!important;padding:2px 9px!important;font-size:12px!important;
+  color:#87461d;border-color:#cfa574!important;background:#fff8e6!important;opacity:0;transition:opacity .16s}
+.slot.won:hover .reroll,.slot.won:focus-within .reroll{opacity:1}
+.reroll:hover{background:#ffdf7d!important}
+@media(hover:none){.reroll{opacity:.9}}
+#lotteryFoot{display:flex;flex-direction:column;align-items:center;gap:7px;padding-top:2px}
+#drawMain{min-width:min(78vw,300px);min-height:48px!important;font-size:18px!important;font-weight:900;letter-spacing:.06em;
+  background:var(--honey)!important;color:#493911;border:2px solid var(--ink)!important;
+  box-shadow:0 4px 0 #31493545,inset 0 2px #fff4b8,inset 0 -4px #e5a93c}
+#drawMain.stop{background:#ff9976!important;color:#471b12;box-shadow:0 4px 0 #31493545,inset 0 2px #ffd2c2,inset 0 -4px #d96448}
+#lotteryHint{font-size:13px;color:#5f7055;margin:0;text-align:center}
+#winnersList{max-height:48vh;overflow-y:auto;border-block:1px solid #dfd5b2}
+.win-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 4px;border-bottom:1px solid #ece4c8;flex-wrap:wrap}
+.win-who{display:flex;align-items:center;gap:10px;flex:1;min-width:160px}
+.win-who canvas{width:40px;height:40px;image-rendering:pixelated;flex:none}
+.win-prize{display:inline-block;padding:1px 7px;border-radius:5px;background:#ffe484;color:#664310;font-size:12px;margin-right:6px}
+.win-absent{background:#eee7d3;color:#7b7362;text-decoration:line-through}
+@media(max-width:640px){
+  #drawStage[data-cols="3"]{grid-template-columns:repeat(2,minmax(135px,1fr))}
+  #drawStage[data-cols="5"]{grid-template-columns:repeat(2,minmax(130px,1fr))}
+  .lot-bar{padding:8px}
+}
 </style>
 </head>
 <body>
@@ -164,10 +234,52 @@ body.zoom #welcome,body:has(#warning:not([hidden])) #welcome{display:none}
     <span id="zoomText">放大二维码</span></span></button>
 </aside>
 <nav id="tools">
+  <button id="lotteryBtn" class="paper" title="婚礼抽奖（L）"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3 1h4v1h2V1h4v2h1v3h-2v8h-1v1H5v-1H4V6H2V3h1zm1 2v2h3V3zm5 0v2h3V3zM6 6v7h1V6zm3 0v7h1V6z"/></svg>抽奖</button>
   <button id="manage" class="paper" title="管理签到和祝福（M）"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 2h3V0h3v2h8v2H7v2H4V4H1zm0 5h8V5h3v2h3v2h-3v2H9V9H1zm0 5h4v-2h3v2h7v2H8v2H5v-2H1z"/></svg>管理</button>
   <button id="toggle" class="paper" title="切换二维码（Q）">隐藏二维码</button>
   <button id="full" class="paper" title="切换全屏（F）"><svg viewBox="0 0 16 16"><path fill="currentColor" d="M0 0h6v2H2v4H0zm10 0h6v6h-2V2h-4zM0 10h2v4h4v2H0zm14 0h2v6h-6v-2h4z"/></svg><span>全屏</span></button>
 </nav>
+<section id="lottery" hidden role="dialog" aria-modal="true" aria-label="婚礼幸运抽奖">
+  <div id="lotteryBox" class="paper">
+    <header id="lotteryHead">
+      <div id="lotteryBrand">
+        <svg width="26" height="24" viewBox="0 0 16 15" aria-hidden="true"><path fill="#8e5a1b" d="M1 2h2V1h10v1h2v5h-2v2h-3v3h3v2H3v-2h3V9H3V7H1z"/><path fill="#ffd952" d="M4 2h8v6H9v4h3v1H4v-1h3V8H4zM2 3h1v3H2zm11 0h1v3h-1z"/><path fill="#fffbe0" d="M5 3h2v3H5z"/></svg>
+        <h2>婚礼幸运抽奖</h2>
+        <span id="demoTag" hidden>示例宾客试抽</span>
+      </div>
+      <div class="lot-actions">
+        <button id="toggleWinners" type="button">中奖名单</button>
+        <button id="closeLottery" type="button">返回大屏</button>
+      </div>
+    </header>
+    <div id="lotteryBody">
+      <div class="lot-bar">
+        <div class="lot-group" id="countPills" role="group" aria-label="单轮抽取人数">
+          <span class="lot-label">抽取人数</span>
+        </div>
+        <span id="poolInfo">候选 0 人</span>
+      </div>
+      <div id="drawStage" data-cols="1"></div>
+      <div id="lotteryFoot">
+        <button id="drawMain" type="button">开始抽奖（空格）</button>
+        <p id="lotteryHint">按空格键开始滚动，再次按空格揭晓 · 已中奖宾客不会重复中奖</p>
+      </div>
+    </div>
+    <div id="winnersView" hidden>
+      <div class="row" style="justify-content:space-between">
+        <span class="notes" id="winnersStats">暂无中奖记录</span>
+        <div class="row">
+          <button id="exportWinners" type="button">导出中奖 CSV</button>
+          <button id="resetWinners" type="button" class="danger">重置中奖记录</button>
+        </div>
+      </div>
+      <div id="winnersList"></div>
+      <div class="row" style="justify-content:flex-end">
+        <button id="backToDraw" type="button">返回抽奖舞台</button>
+      </div>
+    </div>
+  </div>
+</section>
 <div id="warning" role="alert" hidden></div>
 <div id="toast" role="status" hidden></div>
 <dialog id="manager">
@@ -185,7 +297,7 @@ body.zoom #welcome,body:has(#warning:not([hidden])) #welcome{display:none}
       <button id="import">合并备份</button><input type="file" accept=".json" id="file" hidden>
       <button id="clear" class="danger">清空场地</button></div>
     <p class="notes" id="feedback" role="status">清场会清空签到簿并释放所有已用名字，清空前建议先备份 JSON。</p>
-    <footer class="notes">F 全屏　H 工具栏　Q 二维码　空格 放大　M 管理　Esc 返回</footer>
+    <footer class="notes">L 抽奖　F 全屏　H 工具栏　Q 二维码　空格 放大/开奖　M 管理　Esc 返回</footer>
   </section>
 </dialog>
 <dialog id="guest"><header><h2 id="guestName"></h2><button data-close>返回</button></header>
@@ -206,7 +318,7 @@ const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
 const rand = (min,max) => min+Math.random()*(max-min);
 const storageKey = 'wedding.v2:'+JSON.stringify([config.topic,config.eventId]);
 const maxPeople = config.maxPeople;
-const archive = [], byName = new Map(), ids = new Set(), people = [];
+const archive = [], byName = new Map(), ids = new Set(), people = [], winners = [], demoWinners = [];
 const options = {silent:false, safe:false, pause:false, noDemo:false};
 let resetState = {resetAt:0, resetId:'', synced:true};
 let preview=false, writer=false, intact=true;
@@ -230,13 +342,29 @@ function accept(raw,fromBackup=false){
   archive.push(row); byName.set(key,row); ids.add(row.id);
   return row;
 }
+function validateWinner(raw){
+  if(!raw || typeof raw.drawId!=='string' || !/^[\w-]{1,80}$/.test(raw.drawId)
+     || typeof raw.guestId!=='string' || !/^[\w-]{1,80}$/.test(raw.guestId))return null;
+  const name=Plaza.clean(raw.name,10);
+  const a=raw.appearance;
+  if(!name || !a || typeof a!=='object' || !Object.keys(colors).every(k=>typeof a[k]==='string' && /^#[a-f\d]{6}$/i.test(a[k])))return null;
+  return {
+    drawId:raw.drawId,guestId:raw.guestId,name,
+    msg:Plaza.clean(raw.msg,20),
+    side:Object.prototype.hasOwnProperty.call(sides,raw.side)?raw.side:'both',
+    status:raw.status==='absent'?'absent':'won',
+    wonAt:Number.isSafeInteger(raw.wonAt)&&raw.wonAt>0?raw.wonAt:Date.now(),
+    appearance:{hair:a.hair,shirt:a.shirt,pants:a.pants,hairstyle:a.hairstyle||'short',outfit:a.outfit||'pants',accessory:a.accessory||'none'}
+  };
+}
 function save(liveId){
   if(!liveId)paintWelcome(elapsed(),true);
   $('count').textContent=archive.length;
   if($('manager').open) refreshManager();
+  if(!$('lottery').hidden) refreshLotteryUI();
   if(!writer || !intact) return;
   try{
-    localStorage.setItem(storageKey,JSON.stringify({records:archive,options,reset:resetState,liveId}));
+    localStorage.setItem(storageKey,JSON.stringify({records:archive,winners,options,reset:resetState,liveId}));
   }catch(e){
     warn('签到仅保存在当前页面，请先到管理中备份 JSON，再刷新。');
   }
@@ -245,7 +373,7 @@ function loadState(){
   try{
     const snapshot=JSON.parse(localStorage.getItem(storageKey)||'{"records":[]}');
     if(!Array.isArray(snapshot.records)) throw Error();
-    archive.length=0;byName.clear();ids.clear();
+    archive.length=0;byName.clear();ids.clear();winners.length=0;
     for(const k in options) options[k]=snapshot.options?.[k]===true;
     const savedReset=Plaza.parseReset({type:'reset',eventId:config.eventId,...snapshot.reset});
     resetState=savedReset
@@ -253,6 +381,13 @@ function loadState(){
       : {resetAt:0,resetId:'',synced:true};
     if(savedReset) Plaza.writeLocalReset(savedReset);
     for(const record of snapshot.records) accept(record,true);
+    if(Array.isArray(snapshot.winners)){
+      const seenDraw=new Set();
+      for(const item of snapshot.winners){
+        const w=validateWinner(item);
+        if(w && !seenDraw.has(w.drawId)){seenDraw.add(w.drawId);winners.push(w)}
+      }
+    }
     $('count').textContent=archive.length;
   }catch(e){
     intact=false;
@@ -328,7 +463,7 @@ const examples=[
 ];
 function exampleRows(){
   return examples.map(([name,msg,h,s,p,hairstyle,outfit,accessory,x,y],i)=>({
-    name,msg,side:['groom','bride','both'][i%3],x,y,
+    id:'demo-'+i,isDemo:true,name,msg,side:['groom','bride','both'][i%3],x,y,
     appearance:{hair:colors.hair[h],shirt:colors.shirt[s],pants:colors.pants[p],hairstyle,outfit,accessory}
   }));
 }
@@ -414,7 +549,7 @@ function enter(raw){
   save(row.id);return true;
 }
 function showNew(row){
-  if(preview){people.length=0;preview=false;pairs.clear()}
+  if(preview){people.length=0;preview=false;pairs.clear();demoWinners.length=0}
   if(!row.waiting && !row.hidden){
     if(people.length>=maxPeople) people.shift();
     actor(row,archive.length-1,true);
@@ -830,6 +965,7 @@ function frame(now){
   atmosphere(delta);
   const cat=window.WeddingWildlife?.draw(ctx,width,height,time,delta,venueScale,people.length);
   renderGuests(delta,cat);
+  tickLottery(now);
 }
 function hit(e){
   const y=e.clientY-$('scene').offsetTop;
@@ -912,16 +1048,17 @@ function syncReset(){
   });
 }
 $('clear').onclick=()=>{
-  if(!confirm('确定清空所有签到记录并释放已用名字？清空后无法恢复，建议先备份 JSON。'))return;
+  if(!confirm('确定清空所有签到记录（含中奖记录）并释放已用名字？清空后无法恢复，建议先备份 JSON。'))return;
   const resetAt=Math.max(Date.now(),(resetState.resetAt||0)+1);
   const resetId=resetAt+'-'+Plaza.id().slice(0,8);
-  archive.length=0;byName.clear();ids.clear();
+  archive.length=0;byName.clear();ids.clear();winners.length=0;demoWinners.length=0;
+  resetLotteryStage();
   resetState={resetAt,resetId,synced:false};
   Plaza.writeLocalReset({type:'reset',eventId:config.eventId,resetAt,resetId});
   clearSentCache();
   options.noDemo=true;options.pause=false;
   resetStage();save();syncReset();
-  $('feedback').textContent='已清空全部签到记录，所有名字均可重新注册。';
+  $('feedback').textContent='已清空全部签到与中奖记录，所有名字均可重新注册。';
 };
 $('restore').onclick=()=>{
   if(archive.length && !confirm('让所有已签到宾客回场，包括先前单独移出的宾客？'))return;
@@ -937,11 +1074,15 @@ function download(content,format){
   a.href=URL.createObjectURL(new Blob([content],{type:format==='json'?'application/json':'text/csv;charset=utf-8'}));
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
-$('json').onclick=()=>download(JSON.stringify({eventId:config.eventId,records:archive},null,2),'json');
+$('json').onclick=()=>download(JSON.stringify({eventId:config.eventId,records:archive,winners},null,2),'json');
+const csvQuote=value=>'"'+String(value??'').replace(/^[\s\p{Cf}]*[=+@\-＝＋＠－]/u,"'$&").replaceAll('"','""')+'"';
 $('csv').onclick=()=>{
-  const quote=value=>'"'+String(value).replace(/^[\s\p{Cf}]*[=+@\-＝＋＠－]/u,"'$&").replaceAll('"','""')+'"';
-  const rows=archive.map(row=>[row.name,sides[row.side],row.msg,new Date(row.at).toLocaleString('zh-CN'),row.muted?'是':'否',row.hidden?'是':'否']);
-  download('\ufeff姓名,亲友,原始祝福,签到时间,静音,移出\r\n'+rows.map(line=>line.map(quote).join(',')).join('\r\n'),'csv');
+  const statusByGuest=new Map();
+  for(const w of winners){
+    statusByGuest.set(w.guestId,w.status==='absent'?'未到场':'已中奖');
+  }
+  const rows=archive.map(row=>[row.name,sides[row.side],row.msg,new Date(row.at).toLocaleString('zh-CN'),row.muted?'是':'否',row.hidden?'是':'否',statusByGuest.get(row.id)||'']);
+  download('\ufeff姓名,亲友,原始祝福,签到时间,静音,移出,中奖状态\r\n'+rows.map(line=>line.map(csvQuote).join(',')).join('\r\n'),'csv');
 };
 $('import').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
@@ -952,11 +1093,354 @@ $('file').onchange=async e=>{
     if(backup.eventId!==config.eventId || !Array.isArray(backup.records))throw Error();
     const old=archive.length;
     for(const row of backup.records){const merged=accept(row,true);if(merged && options.pause)merged.waiting=true}
+    if(Array.isArray(backup.winners)){
+      const existing=new Set(winners.map(w=>w.drawId));
+      for(const item of backup.winners){
+        const w=validateWinner(item);
+        if(w && !existing.has(w.drawId)){existing.add(w.drawId);winners.push(w)}
+      }
+    }
     if(!options.pause)resetStage();
     save();
     $('feedback').textContent='合并完成，新增 '+(archive.length-old)+' 条。已有名字和无效记录已跳过。';
   }catch(e){$('feedback').textContent='无法合并，请选择本场婚礼导出的 JSON 备份。'}
 };
+
+// 婚礼像素抽奖：不分奖项档位与阵营限制，支持 1/2/3/5 人抽取、单人缺席补抽及草坪金光联动。
+const countPresets=[1,2,3,5];
+const lot={
+  state:'idle', // 'idle' | 'rolling' | 'revealed'
+  count:1,
+  slots:[],       // 当前舞台卡片数据 [{row, record, canvas}]
+  replaceIdx:-1,  // >=0 表示单槽位缺席补抽中
+  rollStart:0,
+  nextTick:0,
+  poseStep:0
+};
+function randInt(max){
+  if(max<=1)return 0;
+  const buf=new Uint32Array(1);
+  const limit=Math.floor(0x100000000/max)*max;
+  do{crypto.getRandomValues(buf)}while(buf[0]>=limit);
+  return buf[0]%max;
+}
+function pickRandom(pool,count){
+  const copy=pool.slice(),n=Math.min(count,copy.length);
+  for(let i=0;i<n;i++){
+    const j=i+randInt(copy.length-i);
+    [copy[i],copy[j]]=[copy[j],copy[i]];
+  }
+  return copy.slice(0,n);
+}
+const isDemoPool=()=>archive.length===0 && preview;
+const activeWinners=()=>isDemoPool()?demoWinners:winners;
+function candidatePool(){
+  const list=isDemoPool()?exampleRows():archive.filter(row=>!row.hidden);
+  const drawn=new Set(activeWinners().map(w=>w.guestId));
+  return list.filter(row=>!drawn.has(row.id));
+}
+function colsFor(n){return n<=1?'1':n===2?'2':n===3?'3':'5'}
+function paintAvatar(canvas,appearance,step=0,pose='normal',prop='none'){
+  const g=canvas.getContext('2d');
+  g.clearRect(0,0,54,54);
+  drawPerson(g,27,50,1,appearance,step,false,false,pose,prop);
+}
+function renderSlots(){
+  const host=$('drawStage');
+  host.replaceChildren();
+  const count=lot.slots.length || lot.count;
+  host.dataset.cols=colsFor(count);
+  if(!lot.slots.length){
+    const pool=candidatePool();
+    const previewCount=Math.min(lot.count,Math.max(1,pool.length||1));
+    host.dataset.cols=colsFor(previewCount);
+    for(let i=0;i<previewCount;i++){
+      const card=document.createElement('div');
+      card.className='slot';
+      const empty=document.createElement('div');
+      empty.className='slot-empty';
+      empty.textContent=pool.length?'✦ 等待开奖 ✦':'暂无可抽宾客';
+      card.append(empty);
+      host.append(card);
+    }
+    return;
+  }
+  lot.slots.forEach((slot,idx)=>{
+    const {row,record}=slot;
+    const isRollingSlot=lot.state==='rolling' && (lot.replaceIdx<0 || lot.replaceIdx===idx);
+    const isWonSlot=!isRollingSlot && Boolean(record);
+    const card=document.createElement('div');
+    card.className='slot'+(isWonSlot?' won':isRollingSlot?' rolling':'');
+    const c=slot.canvas||document.createElement('canvas');
+    c.width=54;c.height=54;slot.canvas=c;
+    if(row){
+      const prop=isWonSlot?'flowers':'none';
+      const pose=isWonSlot?(lot.poseStep%2?'wave1':'wave2'):(isRollingSlot?(lot.poseStep%2?'wave1':'normal'):'normal');
+      const step=isRollingSlot?(lot.poseStep%2?1:-1):0;
+      paintAvatar(c,row.appearance,step,pose,prop);
+      const nameEl=document.createElement('div');
+      nameEl.className='slot-name';
+      nameEl.textContent=displayName(row);
+      const sideEl=document.createElement('span');
+      sideEl.className='slot-side side-'+row.side;
+      sideEl.textContent=sides[row.side];
+      card.append(c,nameEl,sideEl);
+      const wish=isWonSlot?displayMsg(row):'';
+      if(wish){
+        const msgEl=document.createElement('div');
+        msgEl.className='slot-msg';
+        msgEl.textContent='“'+wish+'”';
+        card.append(msgEl);
+      }
+      if(isWonSlot && writer && lot.state==='revealed'){
+        const btn=document.createElement('button');
+        btn.type='button';btn.className='reroll';
+        btn.textContent='未到场 · 补抽';
+        btn.onclick=()=>startReplaceRoll(idx);
+        card.append(btn);
+      }
+    }
+    host.append(card);
+  });
+}
+function spotlightWinnersOnLawn(rows){
+  const now=elapsed();
+  const winIds=new Set(rows.map(r=>r.id));
+  for(const p of people){
+    if(winIds.has(p.row.id)){
+      if(p.pair)leavePair(p.pair);
+      p.arrival={now,place:{x:p.x,y:p.y},fromX:p.x,fromY:p.y,duration:.01,hops:1,age:0,shown:0,hold:0};
+    }
+  }
+}
+function refreshWinnersList(){
+  const list=activeWinners();
+  const wonCount=list.filter(w=>w.status==='won').length;
+  $('winnersStats').textContent=(isDemoPool()?'示例试抽记录：':'累计中奖 ')+wonCount+' 人'+(list.length>wonCount?'（另有 '+(list.length-wonCount)+' 人未到场弃权）':'');
+  $('toggleWinners').textContent='中奖名单'+(wonCount?' ('+wonCount+')':'');
+  $('resetWinners').disabled=!writer || !list.length;
+  $('exportWinners').disabled=!list.length;
+  const frag=document.createDocumentFragment();
+  for(const w of list.slice().reverse()){
+    const row=document.createElement('div'),who=document.createElement('div'),info=document.createElement('div');
+    row.className='win-row';who.className='win-who';
+    const c=document.createElement('canvas');c.width=54;c.height=54;
+    paintAvatar(c,w.appearance,0,w.status==='won'?'wave2':'normal');
+    const strong=document.createElement('strong');
+    strong.textContent=blocked(w.name)?'神秘嘉宾':w.name;
+    info.append(strong);
+    if(w.status==='absent'){
+      const tag=document.createElement('span');
+      tag.className='win-prize win-absent';tag.style.marginLeft='6px';
+      tag.textContent='未到场';
+      info.append(tag);
+    }
+    const sub=document.createElement('small');
+    sub.style.display='block';sub.style.color='#5c7455';
+    sub.textContent=sides[w.side]+(w.msg && !options.silent?' · '+displayMsg(w):'');
+    info.append(sub);
+    who.append(c,info);
+    const revoke=document.createElement('button');
+    revoke.type='button';revoke.textContent='撤销记录';revoke.disabled=!writer;
+    revoke.onclick=()=>{
+      const arr=activeWinners();
+      const idx=arr.findIndex(item=>item.drawId===w.drawId);
+      if(idx>=0){
+        arr.splice(idx,1);
+        const sIdx=lot.slots.findIndex(s=>s.record?.drawId===w.drawId);
+        if(sIdx>=0)lot.slots.splice(sIdx,1);
+        if(!lot.slots.length)lot.state='idle';
+        save();refreshLotteryUI();
+      }
+    };
+    row.append(who,revoke);
+    frag.append(row);
+  }
+  if(!frag.childElementCount){
+    const empty=document.createElement('p');empty.className='notes';
+    empty.textContent='还没有中奖记录，返回抽奖舞台按空格开始吧！';
+    frag.append(empty);
+  }
+  $('winnersList').replaceChildren(frag);
+}
+function refreshLotteryUI(){
+  $('demoTag').hidden=!isDemoPool();
+  const pool=candidatePool();
+  $('poolInfo').textContent='候选 '+pool.length+' 人';
+  const locking=lot.state==='rolling';
+  for(const b of $('countPills').querySelectorAll('button')){
+    b.setAttribute('aria-pressed',String(Number(b.value)===lot.count));
+    b.disabled=locking || !writer;
+  }
+  const main=$('drawMain');
+  main.classList.toggle('stop',locking);
+  if(!writer){
+    main.disabled=true;main.textContent='请在主屏操作抽奖';
+    $('lotteryHint').textContent='当前标签页为镜像页，中奖结果会自动与主屏同步';
+  }else if(locking){
+    main.disabled=false;
+    main.textContent=lot.replaceIdx>=0?'停！揭晓补抽（空格）':'停！立即开奖（空格）';
+    $('lotteryHint').textContent='像素小人飞速入场中… 按空格或点击按钮定格幸运儿！';
+  }else if(lot.state==='revealed'){
+    main.disabled=pool.length===0;
+    main.textContent=pool.length?'再来一轮（空格）':'候选宾客已全部抽完';
+    $('lotteryHint').textContent='恭喜幸运亲友！若有人未到场，鼠标移到卡片上可点「未到场 · 补抽」';
+  }else{
+    main.disabled=pool.length===0;
+    main.textContent=pool.length?'开始抽奖（空格）':'暂无可抽宾客';
+    $('lotteryHint').textContent=isDemoPool()
+      ? '当前尚无真实签到，可用 6 位示例宾客试抽；真实宾客签到后自动切换'
+      : (pool.length?'按空格键开始滚动，再次按空格揭晓 · 已中奖宾客不会重复抽中':'已签到宾客已全部抽完，可在中奖名单中重置记录');
+  }
+  renderSlots();
+  refreshWinnersList();
+}
+function resetLotteryStage(){
+  lot.state='idle';lot.slots=[];lot.replaceIdx=-1;
+  if(!$('lottery').hidden)refreshLotteryUI();
+}
+function startRoll(){
+  if(!writer || lot.state==='rolling')return;
+  const pool=candidatePool();
+  if(!pool.length){toast('没有剩余可抽取的候选宾客');return}
+  const n=Math.min(lot.count,pool.length);
+  lot.state='rolling';lot.replaceIdx=-1;
+  lot.rollStart=performance.now();lot.nextTick=0;lot.poseStep=0;
+  lot.slots=pickRandom(pool,n).map(row=>({row,record:null,canvas:null}));
+  refreshLotteryUI();
+}
+function startReplaceRoll(idx){
+  if(!writer || lot.state==='rolling')return;
+  const target=lot.slots[idx];
+  if(!target?.record)return;
+  target.record.status='absent';
+  save();
+  const pool=candidatePool();
+  if(!pool.length){
+    toast('已无剩余候选宾客可供补抽');
+    lot.slots.splice(idx,1);
+    if(!lot.slots.length)lot.state='idle';
+    refreshLotteryUI();return;
+  }
+  lot.state='rolling';lot.replaceIdx=idx;
+  lot.rollStart=performance.now();lot.nextTick=0;
+  target.record=null;target.row=pool[randInt(pool.length)];
+  refreshLotteryUI();
+}
+function stopRoll(){
+  if(lot.state!=='rolling')return;
+  const pool=candidatePool();
+  const nowTs=Date.now(),store=activeWinners(),justWon=[];
+  if(lot.replaceIdx>=0){
+    const slot=lot.slots[lot.replaceIdx];
+    if(pool.length && slot){
+      const picked=pool[randInt(pool.length)];
+      const rec={drawId:Plaza.id().slice(0,12),guestId:picked.id,name:picked.name,side:picked.side,msg:picked.msg,appearance:{...picked.appearance},status:'won',wonAt:nowTs};
+      store.push(rec);slot.row=picked;slot.record=rec;justWon.push(picked);
+    }
+  }else{
+    const chosen=pickRandom(pool,lot.slots.length||lot.count);
+    lot.slots=chosen.map(picked=>{
+      const rec={drawId:Plaza.id().slice(0,12),guestId:picked.id,name:picked.name,side:picked.side,msg:picked.msg,appearance:{...picked.appearance},status:'won',wonAt:nowTs};
+      store.push(rec);justWon.push(picked);
+      return {row:picked,record:rec,canvas:null};
+    });
+  }
+  lot.state='revealed';lot.replaceIdx=-1;lot.nextTick=performance.now()+180;
+  celebrate();celebrate();
+  if(!isDemoPool())spotlightWinnersOnLawn(justWon);
+  save();refreshLotteryUI();
+}
+function toggleDrawAction(){
+  if(!writer)return;
+  if(lot.state==='rolling'){
+    if(performance.now()-lot.rollStart<420)return;
+    stopRoll();
+  }else startRoll();
+}
+function tickLottery(now){
+  if($('lottery').hidden || !$('winnersView').hidden)return;
+  if(lot.state==='rolling' && now>=lot.nextTick){
+    lot.nextTick=now+65;lot.poseStep++;
+    const pool=candidatePool();
+    if(!pool.length){stopRoll();return}
+    if(lot.replaceIdx>=0){
+      const slot=lot.slots[lot.replaceIdx];
+      if(slot){
+        slot.row=pool[randInt(pool.length)];
+        if(slot.canvas)paintAvatar(slot.canvas,slot.row.appearance,lot.poseStep%2?1:-1,lot.poseStep%2?'wave1':'normal');
+        const card=$('drawStage').children[lot.replaceIdx];
+        if(card){
+          const nEl=card.querySelector('.slot-name'),sEl=card.querySelector('.slot-side');
+          if(nEl)nEl.textContent=displayName(slot.row);
+          if(sEl){sEl.className='slot-side side-'+slot.row.side;sEl.textContent=sides[slot.row.side]}
+        }
+      }
+    }else{
+      const sample=pickRandom(pool,lot.slots.length);
+      sample.forEach((row,i)=>{
+        const slot=lot.slots[i];if(!slot)return;
+        slot.row=row;
+        if(slot.canvas)paintAvatar(slot.canvas,row.appearance,(lot.poseStep+i)%2?1:-1,(lot.poseStep+i)%2?'wave1':'normal');
+        const card=$('drawStage').children[i];
+        if(card){
+          const nEl=card.querySelector('.slot-name'),sEl=card.querySelector('.slot-side');
+          if(nEl)nEl.textContent=displayName(row);
+          if(sEl){sEl.className='slot-side side-'+row.side;sEl.textContent=sides[row.side]}
+        }
+      });
+    }
+  }else if(lot.state==='revealed' && now>=lot.nextTick){
+    lot.nextTick=now+240;lot.poseStep++;
+    lot.slots.forEach((slot,i)=>{
+      if(slot.row && slot.canvas){
+        paintAvatar(slot.canvas,slot.row.appearance,0,(lot.poseStep+i)%2?'wave1':'wave2','flowers');
+      }
+    });
+  }
+}
+function showWinnersSubView(show){
+  $('lotteryBody').hidden=show;
+  $('winnersView').hidden=!show;
+  if(show)refreshWinnersList();else refreshLotteryUI();
+}
+function openLottery(open){
+  if(!open && lot.state==='rolling')stopRoll();
+  if(open){
+    if($('manager').open)$('manager').close();
+    if($('guest').open)$('guest').close();
+    setZoom(false);
+    showWinnersSubView(false);
+  }
+  $('lottery').hidden=!open;
+  document.body.classList.toggle('lottery-open',open);
+  if(open)refreshLotteryUI();
+}
+for(const n of countPresets){
+  const b=document.createElement('button');
+  b.type='button';b.className='pill';b.value=String(n);b.textContent=n+'人';
+  b.onclick=()=>{lot.count=n;if(lot.state!=='rolling'){lot.state='idle';lot.slots=[];refreshLotteryUI()}};
+  $('countPills').append(b);
+}
+$('lotteryBtn').onclick=()=>openLottery($('lottery').hidden);
+$('closeLottery').onclick=()=>openLottery(false);
+$('lottery').onclick=e=>{if(e.target===$('lottery') && lot.state!=='rolling')openLottery(false)};
+$('drawMain').onclick=toggleDrawAction;
+$('toggleWinners').onclick=()=>showWinnersSubView($('winnersView').hidden);
+$('backToDraw').onclick=()=>showWinnersSubView(false);
+$('exportWinners').onclick=()=>{
+  const list=activeWinners();
+  if(!list.length)return;
+  const rows=list.map(w=>[w.name,sides[w.side],w.status==='absent'?'未到场':'已中奖',w.msg,new Date(w.wonAt).toLocaleString('zh-CN')]);
+  download('\ufeff姓名,亲友,状态,祝福语,抽取时间\r\n'+rows.map(r=>r.map(csvQuote).join(',')).join('\r\n'),'csv');
+};
+$('resetWinners').onclick=()=>{
+  const list=activeWinners();
+  if(!list.length || !confirm('确定清空全部中奖记录，让所有已中奖宾客重新回到候选池？（签到记录不会丢失）'))return;
+  list.length=0;lot.state='idle';lot.slots=[];
+  save();refreshLotteryUI();
+};
+$('lottery').addEventListener('click',e=>{if(e.detail>0)e.target.closest('button')?.blur()});
 
 const joinURL=new URL('./join.html',location.href);
 $('join').href=joinURL.href;
@@ -1018,9 +1502,28 @@ for(const btn of document.querySelectorAll('[data-close]'))btn.onclick=()=>btn.c
 addEventListener('keydown',e=>{
   if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
   const key=e.key.toLowerCase();
-  if($('manager').open){if(key==='m'&&e.target.tagName!=='INPUT')$('manager').close();return}
+  const typing=e.target.matches('input,textarea,select');
+  if(!$('lottery').hidden){
+    if(key==='escape'){
+      e.preventDefault();
+      if(typing){e.target.blur();return}
+      if(!$('winnersView').hidden){showWinnersSubView(false);return}
+      if(lot.state==='rolling'){if(performance.now()-lot.rollStart>=420)stopRoll();return}
+      openLottery(false);return;
+    }
+    if(typing){if(key==='enter'){e.preventDefault();e.target.blur()}return}
+    if(key==='l'){openLottery(false);return}
+    if(key==='n'){showWinnersSubView($('winnersView').hidden);return}
+    if((key===' ' || key==='enter') && $('winnersView').hidden && !e.target.matches('button:focus-visible')){
+      e.preventDefault();toggleDrawAction();return;
+    }
+    return;
+  }
+  if($('manager').open){if(key==='m'&&!typing)$('manager').close();return}
   if($('guest').open)return;
+  if(typing)return;
   if(key==='escape'){if(zoom)setZoom(false);else if(pseudoFull){pseudoFull=false;syncFullscreen()}}
+  if(key==='l')openLottery(true);
   if(key==='h'){pinned=!pinned;showTools()}
   if(key==='q')$('toggle').click();
   if(key==='f')$('full').click();
@@ -1053,7 +1556,8 @@ function listen(){
     if(reset){
       Plaza.writeLocalReset(reset);
       if(reset.resetAt>(resetState.resetAt||0)){
-        archive.length=0;byName.clear();ids.clear();
+        archive.length=0;byName.clear();ids.clear();winners.length=0;demoWinners.length=0;
+        resetLotteryStage();
         resetState={resetAt:reset.resetAt,resetId:reset.resetId,synced:true};
         clearSentCache();
         options.noDemo=true;options.pause=false;
@@ -1105,6 +1609,7 @@ addEventListener('storage',e=>{
       $('count').textContent=archive.length;showNew(row);
     }else{loadState();resetStage()}
     if($('manager').open)refreshManager();
+    if(!$('lottery').hidden)refreshLotteryUI();
   }
 });
 addEventListener('pagehide',()=>{
