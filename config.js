@@ -399,7 +399,7 @@ window.Plaza = (() => {
     X:'#3c3036', f:'#ffe1bd', e:'#edaa83', b:'#ff9987', m:'#b25252', i:'#684347',
     w:'#fffef0', W:'#fff1c8', g:'#d58734', y:'#ffc537', a:'#ffec63',
     r:'#ff807a', R:'#bd4855', v:'#b2db60', t:'#68aa59', u:'#356747',
-    k:'#323345', j:'#716171', A:'#84b8c0'
+    k:'#323345', j:'#716171', A:'#84b8c0', l:'#c8a4ec'
   };
   function beginSprite(ctx, x, y, scale, width, left, inks) {
     ctx.save();
@@ -529,8 +529,8 @@ window.Plaza = (() => {
     suit: pixels(
       'XXXXXXXXXXXX',
       'XLsWWffWWsDX',
-      'XLsswkkwssDX',
-      'XsDskwwksDsX',
+      'XLsswTTwssDX',
+      'XsDsTwwTsDsX',
       'XsLDswwsDLsX',
       'XssLDwwDLssX',
       'XsssLDDsssDX',
@@ -565,8 +565,13 @@ window.Plaza = (() => {
     )
   };
 
-  // 配饰单独定位，发饰偏向一侧以露出丸子头。
+  // 配饰单独定位，发饰偏向一侧以露出丸子头。garland 为新娘专属花箍。
   const ornaments = {
+    garland: [7, 7, pixels(
+      '..t.aa..rr..aa.t',
+      '.taayytrWrryyaat',
+      'rWrt..t....t..ll'
+    )],
     crown: [8, 2, pixels(
       '......XX......',
       'XX...XaaX...XX',
@@ -697,6 +702,11 @@ window.Plaza = (() => {
       'XwarXwwXWutX', '.XrXwywwXvu', 'uuvtXwwXtu', '.uvtuWWtu',
       '..XuWwwX', '...XuWX', '...rRRr', '...Rr.R', '...R..R'
     )],
+    bouquet: [-5,11,pixels(
+      '...uu...XX', '..uvtu.XrrX', '.XXutXXryrrX', 'XrrXrWrrXrrX',
+      'XwarXrrXWutX', '.XrXryrrXvu', 'uuvtXrrXtu', '.uvtuWWtu',
+      '..XuWwwX', '...XuWX', '...rRRr', '...Rr.R', '...R..R'
+    )],
     balloon: [-11,0,pixels(
       '..XXX...XXX', '.XwrrXwXrrrX', 'XwrrrrXrrrrRX', 'XwrrrrrrrrrRX',
       'XrrrrrrrrrrRX', '.XrrrrrrrrRX', '..XrrrrrrRX', '...XrrrrRX', '....XrrRX',
@@ -707,12 +717,13 @@ window.Plaza = (() => {
   };
 
   // 默认形象仍适配手机的 30 × 36 网格。大屏为动作和道具预留 54 × 54，脚底中点不变。
-  function drawPerson(ctx, x, y, scale, a, step = 0, left = false, blink = false, pose = 'normal', prop = 'none') {
+  function drawPerson(ctx, x, y, scale, a, step = 0, left = false, blink = false, pose = 'normal', prop = 'none', happy = false) {
     const {hair:h, shirt:s, pants:p, hairstyle = 'short', outfit = 'pants'} = a;
     const D = shade(s,-.22);
     const paint = beginSprite(ctx, x, y, scale, 30, left, {
-      ...palette, h, H:shade(h,.32), d:shade(h,-.29),
+      ...palette, h, H:a.highlight || shade(h,.32), d:shade(h,-.29),
       s, L:shade(s,.39), D, p, P:shade(p,.23), q:shade(p,-.26),
+      T:a.tie || palette.k,
       C:outfit === 'suit' || outfit === 'dress' ? palette.w : D
     });
     paint(leg, 9, step < 0 ? 26 : 28);
@@ -739,7 +750,7 @@ window.Plaza = (() => {
     paint(hairTop, 5, 6);
     paint(face, 5, 13);
     paint(fringe[hairstyle] || fringe.short, 5, 11);
-    if (pose === 'stretch2' || pose === 'wave2') paint(happyEyes, 10, 16);
+    if (happy || pose === 'stretch2' || pose === 'wave2') paint(happyEyes, 10, 16);
     else if (blink) paint(blinkEyes, 9, 17);
     else paint(eyes, rightArm && !stretch ? 11 : 10, 16);
     if (pose === 'talk1' || pose === 'wave2') paint(openMouth, 13, 19);

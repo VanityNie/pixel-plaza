@@ -303,9 +303,9 @@ body.lottery-open #panel,body.lottery-open #welcome,body.lottery-open #tools,bod
 <dialog id="guest"><header><h2 id="guestName"></h2><button data-close>返回</button></header>
   <section><p id="guestMsg"></p><div class="row" id="actions"></div></section>
 </dialog>
-<script src="./config.js?v=lemon3"></script>
+<script src="./config.js?v=lemon4"></script>
 <script src="./qrcode.min.js"></script>
-<script src="./wildlife.js?v=3" async></script>
+<script src="./wildlife.js?v=4" async></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -818,6 +818,32 @@ function halo(a,x,y,size,crowded){
   }
   ctx.globalAlpha=1;
 }
+// 新郎 NYM 与新娘 WWY 常驻中央喷泉舞台正前方迎宾（方案 C：白西装香槟领带举杯 + 花箍粉裙手捧花）。
+const couple=[
+  {
+    name:'NYM',left:false,prop:'glass',dx:-1,phase:.4,
+    appearance:{hair:'#313547',highlight:'#5d78ab',shirt:'#f6f2e8',pants:'#eae4d7',tie:'#d59e5e',hairstyle:'short',outfit:'suit',accessory:'none'}
+  },
+  {
+    name:'WWY',left:true,prop:'bouquet',dx:1,phase:1.9,
+    appearance:{hair:'#3a303c',shirt:'#ffaec5',pants:'#fff0f5',hairstyle:'long',outfit:'dress',accessory:'garland'}
+  }
+];
+const coupleGreetingLines=['欢迎来参加我们的婚礼 ♥','谢谢大家的祝福！','今天开心吃好喝好呀～'];
+let coupleGreetUntil=0,coupleMsgIdx=0,coupleHits=[];
+function coupleFrame(person,blink,pose,happy){
+  const key=[blink,pose,happy].join(':');
+  if(!person.frames)person.frames=new Map();
+  if(!person.frames.has(key)){
+    const c=document.createElement('canvas');
+    c.width=54;c.height=54;
+    drawPerson(c.getContext('2d'),27,54,1,person.appearance,0,person.left,blink,pose,person.prop,happy);
+    if(person.frames.size>=12)person.frames.delete(person.frames.keys().next().value);
+    person.frames.set(key,c);
+  }
+  return person.frames.get(key);
+}
+
 // 在整数像素网格上画好角色，再整帧按最近邻缩放，避免脸和衣服出现半透明拼缝。
 function guestFrame(a,step,blink){
   const key=[step,blink,a.left,a.pose,a.prop].join(':');
@@ -877,7 +903,25 @@ function renderGuests(delta,cat){
   const sz=Math.round(clamp(unit*(n>50?5.25:6.4),11,48));
   const order=people.slice().sort((a,b)=>a.y-b.y);
   const incoming=people.reduce((n,a)=>n+Number(!!a.arrival),0);
-  hitAreas.length=0;occupied.length=0;
+  hitAreas.length=0;occupied.length=0;coupleHits.length=0;
+
+  // 绘制中央仪式台上的新郎 NYM 与新娘 WWY（与场上宾客严格保持 1:1 相同缩放比例）。
+  const stageY=Math.round(.592*height),halfGap=Math.max(11.5,Math.round(13.5*size));
+  const greeting=incoming>0 || time<coupleGreetUntil;
+  const autoWave=(time%9.6)>7.4;
+  const wavePose=Math.floor(time*5)%2?'wave1':'wave2';
+  const rCouple=unit*size;
+  for(const c of couple){
+    const cx=Math.round(.5*width+c.dx*halfGap);
+    shadow(cx,stageY,size*10);
+    const blink=(time+c.phase)%4.1<.12;
+    const pose=c.name==='NYM'?((greeting||autoWave)?wavePose:'normal'):(time<coupleGreetUntil?wavePose:'normal');
+    const happy=greeting || (c.name==='WWY' && autoWave);
+    const px=cx*w/width,py=stageY*h/height;
+    blit(coupleFrame(c,blink,pose,happy),px,py,rCouple);
+    coupleHits.push({c,x:px,y:py,rx:11*rCouple,ry:34*rCouple});
+  }
+
   for(const a of order){
     const offset=(a.x<.5?-1:1)*(.374-Math.min(a.x,1-a.x))/.331;
     const mappedX=a.x+Math.sign(offset)*(.126*(venueScale-1))*(1-Math.abs(offset));
@@ -894,6 +938,23 @@ function renderGuests(delta,cat){
   if(cat){
     const x=cat.x*w/width,y=cat.y*h/height,r=cat.size*unit;
     reserve(x-14*r,y-20*r,x+14*r,y+2*r);
+  }
+  // 优先绘制并锁定新人 NYM 与 WWY 的金色姓名标签，不被周围气泡遮挡。
+  let coupleTop=Infinity;
+  for(const hItem of coupleHits){
+    const font=sz;
+    const top=Math.round(hItem.y-hItem.ry-font*.71);
+    text.font='bold '+font+'px '+typeface;
+    const len=text.measureText(hItem.c.name).width;
+    reserve(hItem.x-len/2-4,top-font*.72,hItem.x+len/2+4,top+font*.72);
+    text.lineWidth=Math.max(3,font*.3);text.strokeStyle='#794117';
+    text.strokeText(hItem.c.name,hItem.x,top);
+    text.fillStyle='#fff285';text.fillText(hItem.c.name,hItem.x,top);
+    coupleTop=Math.min(coupleTop,top-font*.72);
+  }
+  for(const hItem of coupleHits)occupied.push({x:hItem.x-hItem.rx,y:hItem.y-hItem.ry,r:hItem.x+hItem.rx,b:hItem.y});
+  if(time<coupleGreetUntil && !options.silent){
+    bubble(w*.5,coupleTop,coupleGreetingLines[coupleMsgIdx%coupleGreetingLines.length],sz,true);
   }
   // 高峰时优先展示刚进场的名字，再轮换其余昵称。
   const tags=hitAreas.slice().reverse();
@@ -971,7 +1032,16 @@ function hit(e){
   const y=e.clientY-$('scene').offsetTop;
   return hitAreas.slice().reverse().find(p=>Math.abs(p.x-e.clientX)<p.rx && y>p.y-p.ry && y<p.y+4)?.a.row;
 }
+function hitCouple(e){
+  const y=e.clientY-$('scene').offsetTop;
+  return coupleHits.find(p=>Math.abs(p.x-e.clientX)<p.rx && y>p.y-p.ry && y<p.y+4);
+}
 $('scene').onclick=e=>{
+  if(hitCouple(e)){
+    if(time>=coupleGreetUntil)coupleMsgIdx++;
+    coupleGreetUntil=time+4.5;
+    return;
+  }
   const row=hit(e);
   if(!row || preview) return;
   if(!writer){toast('请在主屏标签页管理签到');return}
@@ -980,7 +1050,7 @@ $('scene').onclick=e=>{
   rowActions($('actions'),row,()=>$('guest').close());
   $('guest').showModal();
 };
-$('scene').onpointermove=e=>{$('scene').style.cursor=!preview && hit(e)?'pointer':''};
+$('scene').onpointermove=e=>{$('scene').style.cursor=hitCouple(e)||(!preview && hit(e))?'pointer':''};
 function rowActions(host,row,done){
   host.replaceChildren();
   for(const [key,label] of [['muted',row.muted?'取消静音':'静音'],['hidden',row.hidden?'重新上屏':'移出场地']]){
